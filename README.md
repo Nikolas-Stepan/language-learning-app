@@ -5,7 +5,7 @@ A Spanish practice app for iPhone that trains **only the words from her own less
 Status: v1 built: 14 lessons, 144 words, 179 sentences, 7 conversations.
 
 ## Features
-- **Learn**: Duolingo-style lessons: multiple choice, match the pairs, put the words in order
+- **Learn**: pick an exercise type (or a mix of everything), then a lesson or Mixed practice. Duolingo-style lessons: multiple choice, match the pairs, put the words in order
   (English → Spanish and Spanish → English), listening, and typed translation.
   Hints (word bank, then reveal the next word), word-by-word correction, accent-tolerant
   checking, small typos accepted with a "watch the spelling" note, live green/orange/red

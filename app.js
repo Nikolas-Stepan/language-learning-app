@@ -7,7 +7,7 @@ const DAYS = [0, 1, 2, 4, 8, 16, 32]; // flashcard Leitner box -> days until nex
 
 // ---------- saved progress (localStorage, on her phone only) ----------
 const KEY = 'espanol-v1';
-const DEFAULTS = { xp: 0, streak: 0, last: null, day: null, dayXp: 0, cards: {}, done: {}, dir: 'es', mode: 'choose', deck: 'all' };
+const DEFAULTS = { xp: 0, streak: 0, last: null, day: null, dayXp: 0, cards: {}, done: {}, dir: 'es', mode: 'choose', deck: 'all', ex: 'mix' };
 const S = { ...DEFAULTS };
 try { // a corrupt save must never brick the app: keep only known keys of the right type
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -146,12 +146,17 @@ const doneScreen = (icon, title, stats, back) => show(h('div', { class: 'done' }
   h('div', { class: 'tiles' }, stats.map((s) => h('div', {}, s))), h('button', { class: 'btn primary wide', onclick: back }, 'Continue')));
 
 // ---------- Learn tab ----------
+const EX_TYPES = [['mix', '🎲 A mix of everything'], ['mc', '🔤 Pick the meaning'], ['order', '🧩 Put the words in order'],
+  ['listen', '👂 Listen and build'], ['type', '⌨️ Write the translation'], ['match', '🔗 Match the pairs']];
 function learnView() {
   const x = dayXp();
   return [
     h('div', { class: 'goal' },
       h('div', { class: 'row' }, h('b', { class: 'grow' }, x >= GOAL ? 'Daily goal done! 🎉' : 'Daily goal'), h('small', {}, `${Math.min(x, GOAL)} / ${GOAL} XP`)),
       h('div', { class: 'bar', style: 'margin-top:8px' }, h('i', { style: `width:${Math.min(100, (x / GOAL) * 100)}%` }))),
+    h('label', { class: 'card pick' }, h('b', {}, 'Exercises'),
+      h('select', { onchange: (e) => { S.ex = e.target.value; save(); } },
+        EX_TYPES.filter(([id]) => id !== 'listen' || hasTTS).map(([id, label]) => h('option', { value: id, selected: S.ex === id }, label)))),
     h('button', { class: 'btn gold mix', onclick: () => startLesson(LESSONS, 'mix') },
       h('span', { class: 'ico' }, '🎲'), h('span', {}, 'Mixed practice', h('br'), h('small', { style: 'color:#fff' }, 'All your words'))),
     LESSONS.map((l) => {
@@ -183,9 +188,17 @@ function startLesson(ls, id) {
   const multi = sents.filter((s) => Check.toks(s.es).length >= 3);
   const pool = multi.length >= 6 ? multi : sents;
   let pi = 0;
-  // no speech engine -> a listening exercise could only be guessed
-  const plan = shuffle(['mc', 'mc', 'order', 'order', 'order', 'orderEn', hasTTS ? 'listen' : 'order', 'type', 'type']);
-  plan.splice(1 + ((Math.random() * 3) | 0), 0, 'match');
+  // one chosen exercise type, or the usual mix of 10
+  const only = { mc: ['mc'], order: ['order', 'orderEn'], listen: ['listen'], type: ['type'], match: ['match'] }[S.ex];
+  let plan;
+  if (only && (S.ex !== 'listen' || hasTTS)) {
+    const n = S.ex === 'match' ? 4 : S.ex === 'mc' ? 10 : Math.min(10, pool.length); // no repeated sentences
+    plan = Array.from({ length: n }, (_, i) => only[i % only.length]);
+  } else {
+    // no speech engine -> a listening exercise could only be guessed
+    plan = shuffle(['mc', 'mc', 'order', 'order', 'order', 'orderEn', hasTTS ? 'listen' : 'order', 'type', 'type']);
+    plan.splice(1 + ((Math.random() * 3) | 0), 0, 'match');
+  }
   const exs = plan.map((type) => {
     if (type === 'mc') {
       const [w, ...rest] = distinct(shuffle(words));
@@ -619,4 +632,9 @@ function runDialogue(d) {
 }
 
 home();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  // a new version took over: reload into it, but never in the middle of an exercise
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSW && !document.querySelector('.session')) location.reload(); });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+}

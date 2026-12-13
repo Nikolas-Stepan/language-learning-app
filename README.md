@@ -8,11 +8,13 @@ Status: v1 built: 14 lessons, 144 words, 179 sentences, 7 conversations.
 - **Learn**: Duolingo-style lessons: multiple choice, match the pairs, put the words in order
   (English → Spanish and Spanish → English), listening, and typed translation.
   Hints (word bank, then reveal the next word), word-by-word correction, accent-tolerant
-  checking, and missed questions come back at the end. XP, daily goal and streak.
+  checking, small typos accepted with a "watch the spelling" note, live green/orange/red
+  feedback on each typed word, and missed questions come back at the end. XP, daily goal and streak.
 - **Cards**: flashcards (Spanish ↔ English) with her own notes on the back. Spaced repetition:
   cards you know come back less often.
 - **Talk**: 7 situations (restaurant, hotel, taxi, directions, car hire, shop, making plans).
-  Pick the right reply, or turn on hard mode and build it word by word.
+  Three ways to reply: **Pick** the right one, **Build** it from word tiles, or **Type** it
+  yourself, chat-style. In Type mode a wrong reply gets "¿Perdón?" and one more try.
 - Tap any Spanish word to see what it means. 🔊 reads Spanish aloud.
 
 ## Install on the iPhone

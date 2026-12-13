@@ -166,3 +166,15 @@ textarea.answer:focus { border-color: var(--sky); }
 /* sessions fill exactly one screen so the chat scrolls and the action area stays visible */
 #app:has(.session) { height: 100dvh; }
 .session, .chat, .ex { min-height: 0; }
+
+/* live spelling feedback + typo corrections */
+.live { display: flex; flex-wrap: wrap; gap: 4px; min-height: 26px; margin: 6px 0 0; font-size: 15px; }
+.lw { padding: 2px 8px; border-radius: 999px; background: var(--line); }
+.lw.ok { background: var(--ok-bg); color: var(--ok-d); }
+.lw.bad { background: var(--bad-bg); color: var(--bad-d); text-decoration: underline wavy; }
+.lw.typo { background: #fff1cc; color: #8a5a00; }
+.lw small { font-weight: 700; }
+.typos { background: #fff7e0; border: 2px dashed #f0c75e; border-radius: 12px; padding: 8px 12px; margin: 8px 0; color: var(--ink); }
+.typos .x { text-decoration: line-through; color: var(--bad-d); }
+.typos .fix { color: var(--ok-d); }
+.msg.wrongmsg { opacity: .55; text-decoration: line-through; animation: shake .35s; }

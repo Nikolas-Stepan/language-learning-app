@@ -23,25 +23,59 @@
     return { n: dp[0][0], inA, inB };
   }
 
-  // -> {ok, accent, best, wrongIn:[input word idx], missing:[best word idx]}
-  function check(input, answers) {
-    const it = toks(input);
+  // Edit distance (insert/delete/replace = 1).
+  function lev(a, b) {
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // A typo = close spelling of the right word. A real word of hers (pequeña vs pequeño) is a mistake, not a typo.
+  function isTypo(typed, correct, known) {
+    const t = plain(typed), c = plain(correct);
+    if (t === c || (known && known.has(t))) return false;
+    return lev(t, c) <= (c.length >= 8 ? 2 : c.length >= 4 ? 1 : 0);
+  }
+
+  // -> {ok, accent, typos:[{typed, correct}], best, wrongIn:[input word idx], missing:[best word idx]}
+  // known: optional Set of plain() words she has learned, so wrong-but-real words are never "typos".
+  function check(input, answers, known) {
+    const it = toks(input), iw = words(input);
     const key = (t) => t.join(' ');
-    for (const a of answers) if (key(toks(a)) === key(it)) return { ok: true, best: a };
-    for (const a of answers) if (key(toks(a).map(plain)) === key(it.map(plain))) return { ok: true, accent: true, best: a };
+    for (const a of answers) if (key(toks(a)) === key(it)) return { ok: true, best: a, typos: [] };
+    for (const a of answers) if (key(toks(a).map(plain)) === key(it.map(plain))) return { ok: true, accent: true, best: a, typos: [] };
+    for (const a of answers) { // same words, small spelling slips -> still correct, with corrections shown
+      const at = toks(a), aw = words(a);
+      if (at.length !== it.length) continue;
+      const typos = [];
+      if (at.every((t, i) => plain(t) === plain(it[i]) || (isTypo(it[i], t, known) && typos.push({ typed: iw[i], correct: aw[i].replace(PUNCT, '') }))))
+        return { ok: true, typo: true, best: a, typos };
+    }
     let best = answers[0], m = null, score = -Infinity;
     for (const a of answers) {
       const r = lcs(it, toks(a));
       const s = r.n * 2 - toks(a).length - it.length;
       if (s > score) { score = s; best = a; m = r; }
     }
-    return {
-      ok: false, best,
-      wrongIn: it.map((_, i) => i).filter((i) => !m.inA.has(i)),
-      missing: toks(best).map((_, i) => i).filter((i) => !m.inB.has(i)),
-    };
+    const wrongIn = it.map((_, i) => i).filter((i) => !m.inA.has(i));
+    const missing = toks(best).map((_, i) => i).filter((i) => !m.inB.has(i));
+    const bw = words(best), bt = toks(best);
+    const typos = wrongIn.flatMap((i) => { const j = missing.find((j) => isTypo(it[i], bt[j], known)); return j === undefined ? [] : [{ typed: iw[i], correct: bw[j].replace(PUNCT, '') }]; });
+    return { ok: false, best, wrongIn, missing, typos };
   }
 
-  const api = { norm, plain, words, toks, check };
+  // Live feedback for one typed word: ok (in the answer), typo (close to an answer word), wrong.
+  function status(word, answers, known) {
+    const p = plain(word);
+    const ans = answers.flatMap(toks);
+    if (ans.some((t) => plain(t) === p)) return 'ok';
+    const near = ans.find((t) => isTypo(word, t, known));
+    return near ? { typo: near } : 'wrong';
+  }
+
+  const api = { norm, plain, words, toks, check, status, lev };
   if (typeof module !== 'undefined') module.exports = api; else root.Check = api;
 })(this);

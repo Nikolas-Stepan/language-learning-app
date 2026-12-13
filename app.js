@@ -1,18 +1,23 @@
 'use strict';
 const { lessons: LESSONS, dialogues: DIALOGUES, names: NAMES } = DATA;
 const $app = document.getElementById('app');
-const PRAISE = ['¡Muy bien!', '¡Perfecto!', '¡Excelente!', 'Great job!', 'Nice one!'];
+const PRAISE = ['Great job!', 'Nice one!', 'Perfect!', 'Spot on!', 'You got it!']; // English: Spanish praise would use words outside her notes
 const GOAL = 50; // daily XP goal
 const DAYS = [0, 1, 2, 4, 8, 16, 32]; // flashcard Leitner box -> days until next review
 
 // ---------- saved progress (localStorage, on her phone only) ----------
 const KEY = 'espanol-v1';
-const S = Object.assign(
-  { xp: 0, streak: 0, last: null, day: null, dayXp: 0, cards: {}, done: {}, dir: 'es', hard: false, deck: 'all' },
-  JSON.parse(localStorage.getItem(KEY) || '{}'));
+const DEFAULTS = { xp: 0, streak: 0, last: null, day: null, dayXp: 0, cards: {}, done: {}, dir: 'es', mode: 'choose', deck: 'all' };
+const S = { ...DEFAULTS };
+try { // a corrupt save must never brick the app: keep only known keys of the right type
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+  if (saved.hard === true) saved.mode = 'build'; // v1 had a hard-mode checkbox
+  for (const [k, v] of Object.entries(saved))
+    if (k in DEFAULTS && v != null && (DEFAULTS[k] === null || typeof v === typeof DEFAULTS[k])) S[k] = v;
+} catch { /* start fresh */ }
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const dayStr = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA');
-const yesterday = () => dayStr(Date.now() - 864e5);
+const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return dayStr(d); }; // DST-safe
 function addXp(n) {
   const t = dayStr();
   if (S.day !== t) { S.day = t; S.dayXp = 0; }
@@ -36,6 +41,8 @@ function h(tag, props, ...kids) {
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const WORDS = LESSONS.flatMap((l) => l.words.map(([es, en, note]) => ({ es, en, note, lesson: l, key: l.id + '|' + es })));
+// every word form she has learned (for telling typos from wrong words)
+const KNOWN = new Set([...WORDS.flatMap((w) => w.es.split(' / ').flatMap(Check.toks)), ...LESSONS.flatMap((l) => l.forms), ...NAMES].map(Check.plain));
 const sentencesOf = (ls) => ls.flatMap((l) => l.sentences.map(([es, en, ...alts]) => ({ es, en, alts })));
 // distinct Spanish AND English, so multiple-choice never has two right answers
 function distinct(ws) {
@@ -58,20 +65,26 @@ function say(text, slow) {
 const speakBtn = (text, cls = '') => h('button', { class: 'speak ' + cls, 'aria-label': 'Listen', onclick: (e) => { e.stopPropagation(); say(text); } }, '🔊');
 
 // ---------- tap a Spanish word -> its meaning from her notes ----------
-const GLOSS = new Map();
-for (const w of WORDS) for (const v of w.es.split(' / ')) {
-  const ts = Check.toks(v);
-  for (const t of ts) { const k = Check.plain(t), c = GLOSS.get(k); if (!c || ts.length < c.n) GLOSS.set(k, { w, n: ts.length }); }
-}
-function lookup(word) {
-  const k = Check.plain(word);
-  for (const c of [k, k.replace(/s$/, ''), k.replace(/es$/, ''), k.replace(/a$/, 'o'), k.replace(/as$/, 'o'), k.replace(/os$/, 'o')])
-    if (GLOSS.has(c)) return GLOSS.get(c).w;
+// Accents matter here (esta ≠ está). The longest headword that fits the sentence around the
+// tapped word wins, so "mañana" in "de la mañana" means "in the morning", not "tomorrow".
+const ENTRIES = WORDS.flatMap((w) => w.es.split(' / ').map((v) => ({ w, t: Check.toks(v) }))).filter((e) => e.t.length);
+const SINGLE = new Map();
+for (const e of ENTRIES) if (e.t.length === 1 && !SINGLE.has(e.t[0])) SINGLE.set(e.t[0], e.w);
+function lookup(sentenceWords, i) {
+  const S = sentenceWords.map(Check.norm);
+  let best = null;
+  for (const e of ENTRIES) for (let o = 0; o < e.t.length; o++)
+    if (e.t[o] === S[i] && e.t.every((t, k) => S[i - o + k] === t) && (!best || e.t.length > best.t.length)) best = e;
+  if (best) return best.w;
+  const k = S[i]; // plural / feminine forms: noches, pequeñas, deliciosa
+  for (const c of [k.replace(/s$/, ''), k.replace(/es$/, ''), k.replace(/a$/, 'o'), k.replace(/as$/, 'o'), k.replace(/os$/, 'o')])
+    if (SINGLE.has(c)) return SINGLE.get(c);
   return null;
 }
 let popEl = null;
 const hidePop = () => { popEl?.remove(); popEl = null; };
-document.addEventListener('click', hidePop, true);
+document.addEventListener('pointerdown', hidePop, true);
+document.addEventListener('scroll', hidePop, true);
 function showPop(el, text) {
   hidePop();
   const r = el.getBoundingClientRect();
@@ -82,10 +95,11 @@ function showPop(el, text) {
   popEl.style.top = (r.top - ht - 8 < 8 ? r.bottom + 8 : r.top - ht - 8) + 'px';
 }
 function esText(s) {
-  return h('span', {}, s.split(' ').map((w, i) => [i ? ' ' : null, h('span', {
+  const ws = s.split(' ');
+  return h('span', {}, ws.map((w, i) => [i ? ' ' : null, h('span', {
     class: 'tap',
     onclick: (e) => {
-      const g = lookup(w);
+      const g = lookup(ws, i);
       say(w);
       showPop(e.currentTarget, g ? `${g.es} — ${g.en}` : NAMES.some((n) => Check.plain(n) === Check.plain(w)) ? 'a name' : '—');
     },
@@ -94,9 +108,13 @@ function esText(s) {
 
 // ---------- layout ----------
 let tab = 'learn';
-function show(...kids) { hidePop(); $app.replaceChildren(...kids); window.scrollTo(0, 0); }
+// Ignore taps for a moment after the screen changes, so a double tap on "Continue"
+// can't land on the next screen's buttons (hint, or an answer she hasn't read yet).
+function guardTaps(el) { el.style.pointerEvents = 'none'; setTimeout(() => { el.style.pointerEvents = ''; }, 350); }
+function show(...kids) { hidePop(); $app.replaceChildren(...kids); window.scrollTo(0, 0); guardTaps($app); }
 function home(t = tab) {
   tab = t;
+  if (hasTTS) speechSynthesis.cancel();
   show(
     h('div', { class: 'top' }, h('div', { class: 'brand' }, '¡Español!'),
       h('div', { class: 'stats' }, h('span', { class: 'fire' }, '🔥 ' + streakNow()), h('span', { class: 'xp' }, '⭐ ' + S.xp))),
@@ -146,7 +164,8 @@ function startLesson(ls, id) {
   const multi = sents.filter((s) => Check.toks(s.es).length >= 3);
   const pool = multi.length >= 6 ? multi : sents;
   let pi = 0;
-  const plan = shuffle(['mc', 'mc', 'order', 'order', 'order', 'orderEn', 'listen', 'type', 'type']);
+  // no speech engine -> a listening exercise could only be guessed
+  const plan = shuffle(['mc', 'mc', 'order', 'order', 'order', 'orderEn', hasTTS ? 'listen' : 'order', 'type', 'type']);
   plan.splice(1 + ((Math.random() * 3) | 0), 0, 'match');
   const exs = plan.map((type) => {
     if (type === 'mc') {
@@ -162,9 +181,10 @@ function startLesson(ls, id) {
 // Tile text for a sentence: no punctuation, first word lower-cased unless it's a name or "I".
 const tileWords = (s) => s.split(/\s+/).map((w) => w.replace(/[¿?¡!.,…]/g, '')).filter(Boolean)
   .map((w, i) => (i === 0 && !NAMES.includes(w) && !/^I('|$)/.test(w) ? w[0].toLowerCase() + w.slice(1) : w));
+// Accent-insensitive on purpose: "esta" must never be a decoy for "está" (the checker forgives accents).
 function distractors(answer, others, n) {
-  const have = new Set(tileWords(answer).map((t) => t.toLowerCase()));
-  return shuffle([...new Set(others.flatMap(tileWords).filter((t) => !have.has(t.toLowerCase())))]).slice(0, n);
+  const have = new Set(tileWords(answer).map(Check.plain));
+  return shuffle([...new Set(others.flatMap(tileWords).filter((t) => !have.has(Check.plain(t))))]).slice(0, n);
 }
 
 // Word-tile builder (Duolingo style). speak = read Spanish tiles aloud when tapped.
@@ -206,10 +226,67 @@ function diffView(r, input) {
     h('div', {}, h('small', {}, 'You wrote: '), input.trim() ? mark(input, r.wrongIn, 'x') : h('i', {}, '(nothing)')),
     h('div', {}, h('small', {}, 'Correct: '), mark(r.best, r.missing, 'miss')));
 }
+const typoView = (typos) => h('div', { class: 'typos' }, h('small', {}, '✏️ Watch the spelling:'),
+  typos.map((t) => h('div', {}, h('span', { class: 'x' }, t.typed), ' → ', h('b', { class: 'fix' }, t.correct))));
 function result(r, s, input) {
-  say(s.es);
-  if (r.ok) return { ok: true, accent: r.accent, detail: r.accent ? [h('small', {}, 'Correct spelling:'), pair(s)] : pair(s) };
-  return { ok: false, detail: input === undefined ? [h('small', {}, 'Correct answer:'), pair(s)] : [diffView(r, input), h('small', {}, s.en)] };
+  const shown = r.ok && s.alts.includes(r.best) ? { es: r.best, en: s.en } : s; // the answer she actually matched
+  say(shown.es);
+  if (r.ok) return { ok: true, accent: r.accent, typo: r.typo, detail: [r.typo ? typoView(r.typos) : r.accent ? h('small', {}, 'Correct spelling:') : null, pair(shown)] };
+  return { ok: false, detail: input === undefined ? [h('small', {}, 'Correct answer:'), pair(s)]
+    : [diffView(r, input), r.typos.length ? typoView(r.typos) : null, h('small', {}, s.en)] };
+}
+
+// Live spelling feedback under a text box: finished words turn green (right), orange (typo) or red.
+function liveView(answers) {
+  const el = h('div', { class: 'live' });
+  return {
+    el,
+    update(text) {
+      const ws = text.split(/\s+/), ended = /\s$/.test(text);
+      const done = (ended ? ws : ws.slice(0, -1)).filter((w) => Check.norm(w));
+      el.replaceChildren(...done.map((w) => {
+        const st = Check.status(w, answers, KNOWN);
+        return h('span', { class: 'lw ' + (st === 'ok' ? 'ok' : st === 'wrong' ? 'bad' : 'typo') }, w, st.typo ? h('small', {}, ' → ' + st.typo + '?') : null);
+      }), !ended && ws.at(-1) ? h('span', { class: 'lw' }, ws.at(-1)) : null);
+    },
+  };
+}
+
+// Free-typing box: accent keys, hints (1st: words she needs, then: reveal the next word),
+// and live spelling feedback. Shared by the translation exercise and Type-mode conversations.
+function typeBox(target, answers, onReady, placeholder = 'Type it in Spanish…') {
+  const ta = h('textarea', { class: 'answer', placeholder, autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', lang: 'es' });
+  const live = liveView(answers);
+  ta.oninput = () => { live.update(ta.value); onReady(ta.value.trim().length > 0); };
+  const insert = (txt) => {
+    const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+    ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b);
+    ta.selectionStart = ta.selectionEnd = a + txt.length; ta.oninput();
+  };
+  // preventDefault on pointerdown keeps focus (and the iPhone keyboard); the text goes in on click,
+  // so starting a scroll on a key doesn't type anything
+  const key = (label, fn, cls) => h('button', { class: cls, onpointerdown: (e) => e.preventDefault(), onclick: fn }, label);
+  const acc = h('div', { class: 'accents' }, [...'áéíóúñ¿?'].map((c) => key(c, () => insert(c))));
+  const bank = h('div', { class: 'wordbank' });
+  const tw = Check.words(target);
+  let level = 0;
+  return {
+    ta, el: h('div', {}, bank, ta, live.el, acc),
+    value: () => ta.value,
+    hint() {
+      if (++level === 1) {
+        bank.replaceChildren(h('small', { style: 'width:100%' }, 'Words you need (tap to add):'),
+          shuffle(tileWords(target)).map((w) => key(w, () => insert((ta.value && !/\s$/.test(ta.value) ? ' ' : '') + w + ' '), 'tile')));
+        return;
+      } // keep her correct start, reveal the next word
+      const typed = Check.toks(ta.value);
+      let k = 0;
+      while (k < typed.length && k < tw.length && Check.plain(typed[k]) === Check.plain(tw[k])) k++;
+      ta.value = tw.slice(0, k + 1).join(' ') + (k + 1 < tw.length ? ' ' : '');
+      ta.oninput();
+    },
+    lock() { ta.readOnly = true; for (const x of [bank, acc]) x.classList.add('locked'); },
+  };
 }
 
 const R = {
@@ -263,36 +340,12 @@ const R = {
     };
   },
   type(ex, ctx) {
-    const ta = h('textarea', { class: 'answer', placeholder: 'Type it in Spanish…', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', spellcheck: 'false', lang: 'es' });
-    ta.oninput = () => ctx.ready(ta.value.trim().length > 0);
-    const insert = (txt) => {
-      const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
-      ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b);
-      ta.selectionStart = ta.selectionEnd = a + txt.length; ta.oninput();
-    };
-    // pointerdown + preventDefault keeps the keyboard open on iPhone
-    const tap = (fn) => ({ onpointerdown: (e) => { e.preventDefault(); fn(); } });
-    const acc = h('div', { class: 'accents' }, [...'áéíóúñ¿?'].map((c) => h('button', tap(() => insert(c)), c)));
-    const bank = h('div', { class: 'wordbank' });
-    const target = Check.words(ex.s.es);
-    let level = 0;
+    const answers = [ex.s.es, ...ex.s.alts];
+    const box = typeBox(ex.s.es, answers, ctx.ready);
     return {
-      title: 'Write this in Spanish',
-      el: h('div', {}, h('div', { class: 'prompt' }, h('div', { class: 'bubble' }, ex.s.en)), bank, ta, acc),
-      hint() {
-        if (++level === 1) { // hint 1: show the words she needs
-          bank.replaceChildren(h('small', { style: 'width:100%' }, 'Words you need (tap to add):'),
-            shuffle(tileWords(ex.s.es)).map((w) => h('button', { class: 'tile', ...tap(() => insert((ta.value && !/\s$/.test(ta.value) ? ' ' : '') + w + ' ')) }, w)));
-          return;
-        } // hint 2+: keep her correct start and reveal the next word
-        const typed = Check.toks(ta.value);
-        let k = 0;
-        while (k < typed.length && k < target.length && Check.plain(typed[k]) === Check.plain(target[k])) k++;
-        ta.value = target.slice(0, k + 1).join(' ') + (k + 1 < target.length ? ' ' : '');
-        ta.oninput();
-      },
-      lock: () => { ta.readOnly = true; bank.classList.add('locked'); acc.classList.add('locked'); },
-      check: () => { ta.blur(); return result(Check.check(ta.value, [ex.s.es, ...ex.s.alts]), ex.s, ta.value); },
+      title: 'Write this in Spanish', hint: box.hint, lock: box.lock,
+      el: h('div', {}, h('div', { class: 'prompt' }, h('div', { class: 'bubble' }, ex.s.en)), box.el),
+      check: () => { box.ta.blur(); return result(Check.check(box.value(), answers, KNOWN), ex.s, box.value()); },
     };
   },
   match(ex, ctx) {
@@ -351,7 +404,7 @@ function runSession(queue, onFinish) {
       else if (again) done++;
       else { retried.add(ex); queue.push(ex); } // missed ones come back at the end
       bar.style.width = (done / total) * 100 + '%';
-      const msg = res.ok ? (res.accent ? 'Correct — mind the accents!' : pick(PRAISE)) : 'Not quite';
+      const msg = res.ok ? (res.typo ? 'Correct — just a small typo!' : res.accent ? 'Correct — mind the accents!' : pick(PRAISE)) : 'Not quite';
       foot.replaceChildren(h('div', { class: 'fb ' + (res.ok ? 'good' : 'bad') },
         h('b', {}, (res.ok ? '✅ ' : '❌ ') + msg),
         res.detail ? h('div', { class: 'detail' }, res.detail) : null,
@@ -364,15 +417,15 @@ function runSession(queue, onFinish) {
     onFinish();
     addXp(xp + bonus);
     const acc = Math.round((firstTry / total) * 100);
-    doneScreen(acc === 100 ? '🏆' : acc >= 70 ? '🎉' : '💪', acc === 100 ? '¡Perfecto!' : 'Lesson complete!',
+    doneScreen(acc === 100 ? '🏆' : acc >= 70 ? '🎉' : '💪', acc === 100 ? 'Perfect lesson!' : 'Lesson complete!',
       [`⭐ +${xp + bonus} XP`, `🎯 ${acc}%`, `🔥 ${streakNow()}`], () => home('learn'));
   }
 }
 
 // ---------- Cards tab ----------
 function exampleFor(w) {
-  const main = Check.plain(w.es.split(' / ')[0].replace(/^(el|la|los|las|un|una)\s/i, ''));
-  return sentencesOf([w.lesson]).find((s) => ` ${Check.toks(s.es).map(Check.plain).join(' ')} `.includes(` ${main} `));
+  const forms = w.es.split(' / ').map((v) => Check.plain(v.replace(/^(el|la|los|las|un|una)\s/i, '')));
+  return sentencesOf([w.lesson]).find((s) => { const t = ` ${Check.toks(s.es).map(Check.plain).join(' ')} `; return forms.some((f) => t.includes(` ${f} `)); });
 }
 function cardsView() {
   const ls = S.deck === 'all' ? LESSONS : LESSONS.filter((l) => l.id === S.deck);
@@ -413,7 +466,9 @@ function runCards(deck) {
     show(h('div', { class: 'session' }, topBar(() => { addXp(xp); home('cards'); }, h('i', { style: `width:${(seen / total) * 100}%` }), h('small', {}, `${seen}/${total}`)), card, btns));
     function grade(ok) {
       const c = S.cards[w.key] || { box: 0 };
-      c.box = ok ? Math.min(c.box + 1, DAYS.length - 1) : 0;
+      if (!ok) c.box = 0;
+      else if ((c.due ?? 0) <= Date.now()) c.box = Math.min(c.box + 1, DAYS.length - 1);
+      else return seen++, xp += 1, next(); // not due yet: practice only, schedule unchanged
       c.due = Date.now() + DAYS[c.box] * 864e5;
       S.cards[w.key] = c; save();
       if (ok) { seen++; xp += 2; } else deck.splice(Math.min(3, deck.length), 0, w); // see it again soon
@@ -427,16 +482,17 @@ function talkView() {
   return [
     h('h1', {}, 'Conversations'),
     h('p', { class: 'muted' }, 'Real situations using only your words. Tap any Spanish word to see what it means.'),
-    h('div', { class: 'card toggle' },
-      h('label', { for: 'hard' }, h('b', {}, 'Hard mode'), h('small', { style: 'display:block' }, 'Build your replies word by word')),
-      h('input', { type: 'checkbox', id: 'hard', checked: S.hard, onchange: (e) => { S.hard = e.target.checked; save(); } })),
+    h('div', { class: 'card toggle' }, h('b', {}, 'How do you reply?'),
+      h('div', { class: 'chips' }, [['choose', '👆 Pick'], ['build', '🧩 Build'], ['type', '⌨️ Type']].map(([m, label]) =>
+        h('button', { class: 'chip' + (S.mode === m ? ' on' : ''), onclick: () => { S.mode = m; save(); home('talk'); } }, label))),
+      h('small', {}, { choose: 'Pick the right reply.', build: 'Build your replies word by word.', type: 'Chat for real: type every reply yourself.' }[S.mode])),
     DIALOGUES.map((d) => h('div', { class: 'card lesson' }, h('div', { class: 'ico' }, d.icon),
       h('div', { class: 'grow' }, h('b', {}, d.title), h('small', {}, d.blurb, ' ', h('span', { class: 'stars' }, S.done['d:' + d.id] ? '✓ done' : ''))),
       h('button', { class: 'btn small primary', onclick: () => runDialogue(d) }, 'Start'))),
   ];
 }
 function runDialogue(d) {
-  let i = 0, xp = 0, right = 0, asked = 0;
+  let i = 0, xp = 0, right = 0, asked = 0, who = 'Them';
   const chat = h('div', { class: 'chat' }), act = h('div', { class: 'act' }), bar = h('i', { style: 'width:0' });
   show(h('div', { class: 'session' }, topBar(() => home('talk'), bar, h('span', {}, d.icon)), chat, act));
   step();
@@ -449,9 +505,9 @@ function runDialogue(d) {
     chat.append(m);
     m.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }
-  function feedback(ok, extra) {
+  function feedback(ok, extra, title) {
     act.append(h('div', { class: 'foot' }, h('div', { class: 'fb ' + (ok ? 'good' : 'bad') },
-      h('b', {}, ok ? '✅ ' + pick(PRAISE) : '❌ Not quite'), extra ? h('div', { class: 'detail' }, extra) : null,
+      h('b', {}, ok ? '✅ ' + (title || pick(PRAISE)) : '❌ Not quite'), extra ? h('div', { class: 'detail' }, extra) : null,
       h('button', { class: 'btn ' + (ok ? 'good' : 'danger'), onclick: step }, 'Continue'))));
   }
   function step() {
@@ -459,12 +515,14 @@ function runDialogue(d) {
     if (i >= d.steps.length) return end();
     const s = d.steps[i++];
     if (s.t === 'npc') {
+      who = s.who;
       bubble(s.es, s.en, s.who); say(s.es);
       return act.replaceChildren(h('button', { class: 'btn primary wide', onclick: step }, 'Continue'));
     }
     asked++;
     if (s.t === 'quiz') return choose('❓ ' + s.q, s.options.map((o, k) => ({ label: o, ok: k === s.a })), null);
-    if (S.hard) return build(s);
+    if (S.mode === 'type') return type(s);
+    if (S.mode === 'build') return build(s);
     choose('🗣️ ' + s.en, [{ label: s.es, ok: true }, ...s.wrong.map((w) => ({ label: w, ok: false }))], s);
   }
   function choose(ask, opts, s) {
@@ -495,6 +553,36 @@ function runDialogue(d) {
       feedback(r.ok, r.ok ? null : [h('small', {}, 'Correct: '), h('b', {}, s.es)]);
     };
     act.replaceChildren(h('div', { class: 'ask' }, '🗣️ ' + s.en), t.el, foot);
+  }
+  // Type mode: she writes the whole reply. Wrong -> the other person says "¿Perdón?" and she tries again.
+  function type(s, tries = 0) {
+    const answers = [s.es, ...(s.alt || [])];
+    let hinted = false;
+    const send = h('button', { class: 'btn primary', disabled: true }, 'Send ➤');
+    const box = typeBox(s.es, answers, (v) => { send.disabled = !v; }, 'Escribe…');
+    const foot = h('div', { class: 'foot' }, h('button', { class: 'btn', 'aria-label': 'Hint', onclick: () => { hinted = true; box.hint(); } }, '💡'), send);
+    send.onclick = () => {
+      const typed = box.value(), r = Check.check(typed, answers, KNOWN);
+      box.ta.blur(); act.replaceChildren();
+      if (r.ok) {
+        right++; xp += tries || hinted ? 10 : 20;
+        bubble(r.best, null, null); say(r.best);
+        const note = r.typo ? typoView(r.typos) : r.accent ? [h('small', {}, 'Mind the accents: '), h('b', {}, r.best)] : null;
+        return feedback(true, note, r.typo ? 'Got it — tiny typo!' : null);
+      }
+      chat.append(h('div', { class: 'msg me wrongmsg' }, typed)); // her attempt, struck through
+      if (tries === 0) {
+        bubble('¿Perdón?', 'Sorry?', who);
+        act.replaceChildren(h('div', { class: 'fb bad' }, h('b', {}, '🤔 They didn\'t get that'), h('div', { class: 'detail' }, diffView(r, typed),
+          r.typos.length ? typoView(r.typos) : null),
+          h('button', { class: 'btn danger', onclick: () => type(s, 1) }, 'Try again')));
+        return;
+      }
+      bubble(s.es, null, null); say(s.es);
+      feedback(false, [diffView(r, typed), r.typos.length ? typoView(r.typos) : null]);
+    };
+    act.replaceChildren(h('div', { class: 'ask' }, '🗣️ ' + s.en), box.el, foot);
+    box.ta.focus();
   }
   function end() {
     addXp(xp);

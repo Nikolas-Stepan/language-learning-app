@@ -1,7 +1,7 @@
 // node test.cjs — guards the "only her words" rule and the answer checker.
 const assert = require('assert');
 const DATA = require('./data.js');
-const { toks, plain, check } = require('./check.js');
+const { toks, plain, check, status } = require('./check.js');
 
 // Allowed = every word of every headword + listed forms + names + digits.
 const allowed = new Set();
@@ -24,7 +24,11 @@ assert.deepStrictEqual(unknown, [], 'Words not in her notes:\n' + unknown.join('
 
 // Every lesson needs material for a session; quiz answers must point at an option.
 for (const l of DATA.lessons) assert(l.words.length >= 4 && l.sentences.length >= 4, l.id + ' too small');
-for (const d of DATA.dialogues) for (const s of d.steps) if (s.t === 'quiz') assert(s.options[s.a], d.id + ' bad quiz');
+for (const d of DATA.dialogues) for (const s of d.steps) {
+  if (s.t === 'quiz') assert(s.options[s.a], d.id + ' bad quiz');
+  if (s.t === 'npc') assert(s.who && s.es && s.en, d.id + ' npc step needs who/es/en');
+  if (s.t === 'you') assert(s.es && s.en && Array.isArray(s.wrong) && s.wrong.length, d.id + ' you step needs es/en/wrong');
+}
 
 // Checker
 assert(check('quiero probar el vino', ['Quiero probar el vino.']).ok, 'case/punctuation ignored');
@@ -36,6 +40,18 @@ assert(!bad.ok && bad.wrongIn.join() === '2' && bad.missing.length === 0, 'extra
 const miss = check('Quiero el vino', ['Quiero probar el vino.']);
 assert(!miss.ok && miss.missing.join() === '1', 'missing word flagged');
 assert(!check('', ['Es la una.']).ok, 'empty answer is wrong');
+
+// Typos: a small slip in a long-enough word is correct (with the fix shown); a different real word is not.
+const known = new Set(allowed);
+const ty = check('Tengo una resrva', ['Tengo una reserva.'], known);
+assert(ty.ok && ty.typo && ty.typos[0].typed === 'resrva' && ty.typos[0].correct === 'reserva', 'typo accepted and shown');
+assert(!check('Es pequeña', ['Es pequeño.'], known).ok, 'a real word of hers is a mistake, not a typo');
+assert(!check('Es la uno', ['Es la una.'], known).ok, 'short words get no typo slack');
+const ty2 = check('Quiero pagr', ['Quiero pagar el vino.'], known);
+assert(!ty2.ok && ty2.typos.length === 1, 'typos are pointed out on wrong answers too');
+assert.strictEqual(status('reserva', ['Tengo una reserva.'], known), 'ok');
+assert.strictEqual(status('resrva', ['Tengo una reserva.'], known).typo, 'reserva');
+assert.strictEqual(status('coche', ['Tengo una reserva.'], known), 'wrong');
 
 const nWords = DATA.lessons.reduce((n, l) => n + l.words.length, 0);
 const nSent = DATA.lessons.reduce((n, l) => n + l.sentences.length, 0);

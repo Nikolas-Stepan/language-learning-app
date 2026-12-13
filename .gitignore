@@ -1,0 +1,5 @@
+node_modules/
+.env
+*.log
+# her handwritten note photos stay local (repo is public); words live in data.js
+words images/

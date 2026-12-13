@@ -1,0 +1,33 @@
+# ¡Español! — my words
+
+A Spanish practice app for iPhone that trains **only the words from her own lesson notes**.
+
+Status: v1 built: 14 lessons, 144 words, 179 sentences, 7 conversations.
+
+## Features
+- **Learn**: Duolingo-style lessons: multiple choice, match the pairs, put the words in order
+  (English → Spanish and Spanish → English), listening, and typed translation.
+  Hints (word bank, then reveal the next word), word-by-word correction, accent-tolerant
+  checking, and missed questions come back at the end. XP, daily goal and streak.
+- **Cards**: flashcards (Spanish ↔ English) with her own notes on the back. Spaced repetition:
+  cards you know come back less often.
+- **Talk**: 7 situations (restaurant, hotel, taxi, directions, car hire, shop, making plans).
+  Pick the right reply, or turn on hard mode and build it word by word.
+- Tap any Spanish word to see what it means. 🔊 reads Spanish aloud.
+
+## Install on the iPhone
+1. Open the site in **Safari**: https://nikolas-stepan.github.io/language-learning-app/
+2. Tap **Share**, then **Add to Home Screen**.
+3. It opens full-screen like a normal app and works offline. Progress is saved on the phone.
+
+## Add new words (a new notes photo)
+1. Put the photo in `words images/`. This folder is git-ignored, so her handwriting stays private.
+2. Transcribe it into a new lesson at the end of `lessons` in `data.js`. Add its words,
+   example sentences, and any new forms. You can add conversation lines that use the new words.
+3. `node test.cjs`: fails if any Spanish word is not from her notes.
+4. Commit and push. GitHub Pages updates, and the app picks up the change the next time she opens it online.
+
+## Dev
+- No build step. Run it locally with `python -m http.server 5173` and open http://localhost:5173
+- Files: `index.html`, `styles.css`, `app.js` (screens and exercises), `check.js` (answer checking),
+  `data.js` (all content), `sw.js` (offline), `test.cjs` (tests).

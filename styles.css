@@ -178,3 +178,10 @@ textarea.answer:focus { border-color: var(--sky); }
 .typos .x { text-decoration: line-through; color: var(--bad-d); }
 .typos .fix { color: var(--ok-d); }
 .msg.wrongmsg { opacity: .55; text-decoration: line-through; animation: shake .35s; }
+
+/* deck dropdown, reply-mode segmented control, toast */
+.pick { display: flex; align-items: center; gap: 12px; }
+.pick select { flex: 1; min-width: 0; font: inherit; font-size: 16px; font-weight: 700; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0 6px; }
+.seg .chip { padding: 10px 4px; text-align: center; }
+.toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 30; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 15px; max-width: 90vw; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.25); }

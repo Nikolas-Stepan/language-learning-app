@@ -35,7 +35,7 @@ function h(tag, props, ...kids) {
     else if (k === 'class') el.className = v;
     else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
   }
-  for (const k of kids.flat(2)) if (k != null && k !== false) el.append(k.nodeType ? k : String(k));
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k.nodeType ? k : String(k));
   return el;
 }
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -51,16 +51,35 @@ function distinct(ws) {
 }
 
 // ---------- speech ----------
+// iPhone quirks: the silent switch mutes web audio unless the page asks for "playback";
+// voices can load late; cancel() straight before speak() can swallow the new line; Safari can
+// drop an utterance that gets garbage-collected; speech can stay paused after backgrounding.
 const hasTTS = 'speechSynthesis' in window;
-let voice = null;
-function loadVoice() { const vs = speechSynthesis.getVoices(); voice = vs.find((v) => v.lang === 'es-ES') || vs.find((v) => v.lang.startsWith('es')) || null; }
-if (hasTTS) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+let voice = null, current = null;
+function loadVoice() {
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find((v) => v.lang.replace('_', '-') === 'es-ES') || vs.find((v) => /^es/i.test(v.lang)) || null;
+}
+if (hasTTS) {
+  loadVoice();
+  speechSynthesis.addEventListener?.('voiceschanged', loadVoice);
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older iOS */ }
+}
 function say(text, slow) {
   if (!hasTTS) return;
-  speechSynthesis.cancel();
+  if (!voice) loadVoice();
   const u = new SpeechSynthesisUtterance(text.replace(/\.\.\./g, ''));
-  u.lang = 'es-ES'; if (voice) u.voice = voice; u.rate = slow ? 0.6 : 0.9;
-  speechSynthesis.speak(u);
+  u.lang = voice?.lang || 'es-ES'; if (voice) u.voice = voice; u.rate = slow ? 0.6 : 0.9;
+  u.onerror = (e) => { if (!['interrupted', 'canceled'].includes(e.error)) toast('🔇 No sound? Turn off silent mode and turn the volume up.'); };
+  current = u;
+  speechSynthesis.resume();
+  if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), 80); }
+  else speechSynthesis.speak(u);
+}
+function toast(msg) {
+  const t = h('div', { class: 'toast' }, msg);
+  document.body.append(t);
+  setTimeout(() => t.remove(), 4000);
 }
 const speakBtn = (text, cls = '') => h('button', { class: 'speak ' + cls, 'aria-label': 'Listen', onclick: (e) => { e.stopPropagation(); say(text); } }, '🔊');
 
@@ -276,7 +295,7 @@ function typeBox(target, answers, onReady, placeholder = 'Type it in Spanish…'
     hint() {
       if (++level === 1) {
         bank.replaceChildren(h('small', { style: 'width:100%' }, 'Words you need (tap to add):'),
-          shuffle(tileWords(target)).map((w) => key(w, () => insert((ta.value && !/\s$/.test(ta.value) ? ' ' : '') + w + ' '), 'tile')));
+          ...shuffle(tileWords(target)).map((w) => key(w, () => insert((ta.value && !/\s$/.test(ta.value) ? ' ' : '') + w + ' '), 'tile')));
         return;
       } // keep her correct start, reveal the next word
       const typed = Check.toks(ta.value);
@@ -428,6 +447,7 @@ function exampleFor(w) {
   return sentencesOf([w.lesson]).find((s) => { const t = ` ${Check.toks(s.es).map(Check.plain).join(' ')} `; return forms.some((f) => t.includes(` ${f} `)); });
 }
 function cardsView() {
+  if (S.deck !== 'all' && !LESSONS.some((l) => l.id === S.deck)) S.deck = 'all';
   const ls = S.deck === 'all' ? LESSONS : LESSONS.filter((l) => l.id === S.deck);
   const ws = WORDS.filter((w) => ls.includes(w.lesson));
   const due = ws.filter((w) => (S.cards[w.key]?.due ?? 0) <= Date.now());
@@ -436,8 +456,10 @@ function cardsView() {
   return [
     h('h1', {}, 'Flashcards'),
     h('p', { class: 'muted' }, 'Tap the card to flip it. Words you know come back less often.'),
-    h('div', { class: 'chips' }, chip(S.deck === 'all', 'All words', () => { S.deck = 'all'; }),
-      LESSONS.map((l) => chip(S.deck === l.id, `${l.icon} ${l.title.replace(/^Lesson (\d+) — /, '$1 · ')}`, () => { S.deck = l.id; }))),
+    h('label', { class: 'card pick' }, h('b', {}, 'Deck'),
+      h('select', { onchange: (e) => { S.deck = e.target.value; save(); home('cards'); } },
+        [['all', '📚 All words'], ...LESSONS.map((l) => [l.id, `${l.icon} ${l.title}`])].map(([id, label]) =>
+          h('option', { value: id, selected: S.deck === id }, label)))),
     h('div', { class: 'card toggle' }, h('b', {}, 'Show first'),
       h('div', { class: 'row' }, chip(S.dir === 'es', '🇪🇸 Spanish', () => { S.dir = 'es'; }), chip(S.dir === 'en', '🇬🇧 English', () => { S.dir = 'en'; }))),
     h('div', { class: 'card' }, h('b', {}, `${due.length} cards due`), h('small', { style: 'display:block' }, `${known} of ${ws.length} words known well`)),
@@ -482,8 +504,8 @@ function talkView() {
   return [
     h('h1', {}, 'Conversations'),
     h('p', { class: 'muted' }, 'Real situations using only your words. Tap any Spanish word to see what it means.'),
-    h('div', { class: 'card toggle' }, h('b', {}, 'How do you reply?'),
-      h('div', { class: 'chips' }, [['choose', '👆 Pick'], ['build', '🧩 Build'], ['type', '⌨️ Type']].map(([m, label]) =>
+    h('div', { class: 'card' }, h('b', {}, 'How do you reply?'),
+      h('div', { class: 'seg' }, [['choose', '👆 Pick'], ['build', '🧩 Build'], ['type', '⌨️ Type']].map(([m, label]) =>
         h('button', { class: 'chip' + (S.mode === m ? ' on' : ''), onclick: () => { S.mode = m; save(); home('talk'); } }, label))),
       h('small', {}, { choose: 'Pick the right reply.', build: 'Build your replies word by word.', type: 'Chat for real: type every reply yourself.' }[S.mode])),
     DIALOGUES.map((d) => h('div', { class: 'card lesson' }, h('div', { class: 'ico' }, d.icon),

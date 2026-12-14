@@ -11,10 +11,14 @@ translation exercises with hints and correction.
 - Update the Obsidian vault project note (projects/iphone-spanish-app/_project.md) when state changes.
 
 ## Content rule (most important)
-- Never introduce Spanish words that are not in her notes. `node test.cjs` enforces this for every
-  sentence, alternative, wrong option and conversation line.
+- Flashcards, word lists and the short `sentences` use ONLY words from her notes.
+- Since 2026-12-14 the user allows EASY new words in the longer sentences (`long`) and in
+  conversations. Every such word must be in `DATA.extra` with a translation (tappable, marked as new
+  in the app). `node test.cjs` fails on any Spanish word that is in neither her notes nor `extra`.
+- Conversations must make sense: each reply has to answer the line before it. Give typed replies
+  every normal alternative (`alt`), and never use valid Spanish as a `wrong` option.
 - When the user gives a new notes photo: read it, add a new lesson at the end of `DATA.lessons`
-  in `data.js` (words / sentences / forms), optionally extend `dialogues`, run the test, commit, push.
+  in `data.js` (words / sentences / long / forms), optionally extend `dialogues`, run the test, commit, push.
 - Use correct Spanish spelling even where her notes misspell (Quanto → Cuánto, aqua → agua,
   una mapa → un mapa), and keep her own grammar notes as the `note` field.
 

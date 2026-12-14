@@ -23,13 +23,16 @@
     return { n: dp[0][0], inA, inB };
   }
 
-  // Edit distance (insert/delete/replace = 1).
+  // Edit distance (insert / delete / replace / swap two neighbours = 1).
   function lev(a, b) {
-    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j), prev2 = null;
     for (let i = 1; i <= a.length; i++) {
       const cur = [i];
-      for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = cur;
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev2[j - 2] + 1);
+      }
+      prev2 = prev; prev = cur;
     }
     return prev[b.length];
   }
@@ -40,9 +43,14 @@
     return lev(t, c) <= (c.length >= 8 ? 2 : c.length >= 4 ? 1 : 0);
   }
 
+  // Her notes use "por" for a length of time (por dos noches); "para dos noches" is just as normal.
+  const SPAN = /(^|\s)por (un|una|dos|tres|cuatro|cinco|seis|siete|ocho|diez) (noches?|semanas?|días?|mes|meses|años?)(?![\wáéíóúñ])/gi;
+  const withPara = (answers) => [...new Set([...answers, ...answers.map((a) => a.replace(SPAN, (m, sp, n, u) => `${sp}${sp ? 'para' : 'Para'} ${n} ${u}`))])];
+
   // -> {ok, accent, typos:[{typed, correct}], best, wrongIn:[input word idx], missing:[best word idx]}
   // known: optional Set of plain() words she has learned, so wrong-but-real words are never "typos".
   function check(input, answers, known) {
+    answers = withPara(answers);
     const it = toks(input), iw = words(input);
     const key = (t) => t.join(' ');
     for (const a of answers) if (key(toks(a)) === key(it)) return { ok: true, best: a, typos: [] };

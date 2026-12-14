@@ -38,11 +38,18 @@ function h(tag, props, ...kids) {
   for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k.nodeType ? k : String(k));
   return el;
 }
+// Use instead of el.replaceChildren: that one prints null and arrays as text on screen.
+const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((k) => k != null && k !== false));
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = (a) => a[(Math.random() * a.length) | 0];
 const WORDS = LESSONS.flatMap((l) => l.words.map(([es, en, note]) => ({ es, en, note, lesson: l, key: l.id + '|' + es })));
+// Easy extra words used in the longer sentences and conversations. Always tappable, marked ✨.
+const EXTRA = (DATA.extra || []).map(([es, en]) => ({ es, en, isNew: true, t: Check.toks(es) }));
+const NOTE_TOKENS = new Set([...WORDS.map((w) => w.es), ...LESSONS.flatMap((l) => l.forms), ...NAMES].flatMap(Check.toks));
+const NEW_TOKENS = new Set(EXTRA.flatMap((e) => e.t).filter((t) => !NOTE_TOKENS.has(t)));
+const longOf = (ls) => ls.flatMap((l) => (l.long || []).map(([es, en, ...alts]) => ({ es, en, alts, long: true })));
 // every word form she has learned (for telling typos from wrong words)
-const KNOWN = new Set([...WORDS.flatMap((w) => w.es.split(' / ').flatMap(Check.toks)), ...LESSONS.flatMap((l) => l.forms), ...NAMES].map(Check.plain));
+const KNOWN = new Set([...WORDS.flatMap((w) => w.es.split(' / ').flatMap(Check.toks)), ...LESSONS.flatMap((l) => l.forms), ...NAMES, ...NEW_TOKENS].map(Check.plain));
 const sentencesOf = (ls) => ls.flatMap((l) => l.sentences.map(([es, en, ...alts]) => ({ es, en, alts })));
 // distinct Spanish AND English, so multiple-choice never has two right answers
 function distinct(ws) {
@@ -86,9 +93,16 @@ const speakBtn = (text, cls = '') => h('button', { class: 'speak ' + cls, 'aria-
 // ---------- tap a Spanish word -> its meaning from her notes ----------
 // Accents matter here (esta ≠ está). The longest headword that fits the sentence around the
 // tapped word wins, so "mañana" in "de la mañana" means "in the morning", not "tomorrow".
-const ENTRIES = WORDS.flatMap((w) => w.es.split(' / ').map((v) => ({ w, t: Check.toks(v) }))).filter((e) => e.t.length);
-const SINGLE = new Map();
-for (const e of ENTRIES) if (e.t.length === 1 && !SINGLE.has(e.t[0])) SINGLE.set(e.t[0], e.w);
+const ENTRIES = [...WORDS.flatMap((w) => w.es.split(' / ').map((v) => ({ w, t: Check.toks(v) }))), ...EXTRA.map((e) => ({ w: e, t: e.t }))].filter((e) => e.t.length);
+// "después de" also matches "después del", "se va a" also "se va al"
+for (const e of [...ENTRIES]) { const c = { a: 'al', de: 'del' }[e.t.at(-1)]; if (c && e.t.length > 1) ENTRIES.push({ w: e.w, t: [...e.t.slice(0, -1), c] }); }
+// one word on its own: headwords without their article (el café -> café), else the shortest phrase containing it
+const SINGLE = new Map(), ANY = new Map();
+for (const e of ENTRIES) {
+  const t = e.t.length === 2 && /^(el|la|los|las|un|una)$/.test(e.t[0]) ? e.t.slice(1) : e.t;
+  if (t.length === 1 && !SINGLE.has(t[0])) SINGLE.set(t[0], e.w);
+  for (const x of e.t) if (!ANY.has(x) || e.t.length < ANY.get(x).t.length) ANY.set(x, e);
+}
 function lookup(sentenceWords, i) {
   const S = sentenceWords.map(Check.norm);
   let best = null;
@@ -96,9 +110,9 @@ function lookup(sentenceWords, i) {
     if (e.t[o] === S[i] && e.t.every((t, k) => S[i - o + k] === t) && (!best || e.t.length > best.t.length)) best = e;
   if (best) return best.w;
   const k = S[i]; // plural / feminine forms: noches, pequeñas, deliciosa
-  for (const c of [k.replace(/s$/, ''), k.replace(/es$/, ''), k.replace(/a$/, 'o'), k.replace(/as$/, 'o'), k.replace(/os$/, 'o')])
+  for (const c of [k, k + 's', k.replace(/s$/, ''), k.replace(/es$/, ''), k.replace(/a$/, 'o'), k.replace(/as$/, 'o'), k.replace(/os$/, 'o')])
     if (SINGLE.has(c)) return SINGLE.get(c);
-  return null;
+  return (ANY.get(k) || ANY.get(k.replace(/s$/, '')))?.w || null;
 }
 let popEl = null;
 const hidePop = () => { popEl?.remove(); popEl = null; };
@@ -116,11 +130,11 @@ function showPop(el, text) {
 function esText(s) {
   const ws = s.split(' ');
   return h('span', {}, ws.map((w, i) => [i ? ' ' : null, h('span', {
-    class: 'tap',
+    class: NEW_TOKENS.has(Check.norm(w)) ? 'tap new' : 'tap',
     onclick: (e) => {
       const g = lookup(ws, i);
       say(w);
-      showPop(e.currentTarget, g ? `${g.es} — ${g.en}` : NAMES.some((n) => Check.plain(n) === Check.plain(w)) ? 'a name' : '—');
+      showPop(e.currentTarget, g ? `${NEW_TOKENS.has(Check.norm(w)) ? '✨ new word: ' : ''}${g.es} — ${g.en}` : NAMES.some((n) => Check.plain(n) === Check.plain(w)) ? 'a name' : '—');
     },
   }, w)]));
 }
@@ -130,7 +144,7 @@ let tab = 'learn';
 // Ignore taps for a moment after the screen changes, so a double tap on "Continue"
 // can't land on the next screen's buttons (hint, or an answer she hasn't read yet).
 function guardTaps(el) { el.style.pointerEvents = 'none'; setTimeout(() => { el.style.pointerEvents = ''; }, 350); }
-function show(...kids) { hidePop(); $app.replaceChildren(...kids); window.scrollTo(0, 0); guardTaps($app); }
+function show(...kids) { hidePop(); fill($app, ...kids); window.scrollTo(0, 0); guardTaps($app); }
 function home(t = tab) {
   tab = t;
   if (hasTTS) speechSynthesis.cancel();
@@ -177,7 +191,7 @@ function wordList(l) {
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', {}, es), h('div', {}, en)), speakBtn(es)),
         note ? h('div', { class: 'note' }, note) : null))),
       h('h2', {}, 'Sentences'),
-      h('div', { class: 'card wordlist' }, l.sentences.map(([es, en]) => h('div', { class: 'w' },
+      h('div', { class: 'card wordlist' }, [...l.sentences, ...(l.long || [])].map(([es, en]) => h('div', { class: 'w' },
         h('div', { class: 'row' }, h('div', { class: 'grow' }, esText(es), h('small', { style: 'display:block' }, en)), speakBtn(es)))))));
 }
 
@@ -187,12 +201,14 @@ function startLesson(ls, id) {
   const sents = shuffle(sentencesOf(ls));
   const multi = sents.filter((s) => Check.toks(s.es).length >= 3);
   const pool = multi.length >= 6 ? multi : sents;
-  let pi = 0;
+  const longs = longOf(ls);
+  const tpool = shuffle([...pool, ...longs]); // translation & word order also get the longer sentences
+  let pi = 0, ti = 0;
   // one chosen exercise type, or the usual mix of 10
   const only = { mc: ['mc'], order: ['order', 'orderEn'], listen: ['listen'], type: ['type'], match: ['match'] }[S.ex];
   let plan;
   if (only && (S.ex !== 'listen' || hasTTS)) {
-    const n = S.ex === 'match' ? 4 : S.ex === 'mc' ? 10 : Math.min(10, pool.length); // no repeated sentences
+    const n = S.ex === 'match' ? 4 : S.ex === 'mc' ? 10 : Math.min(10, S.ex === 'listen' ? pool.length : tpool.length); // no repeats
     plan = Array.from({ length: n }, (_, i) => only[i % only.length]);
   } else {
     // no speech engine -> a listening exercise could only be guessed
@@ -205,7 +221,8 @@ function startLesson(ls, id) {
       return { type, w, dir: Math.random() < 0.5 ? 'es' : 'en', options: shuffle([w, ...rest.slice(0, 3)]) };
     }
     if (type === 'match') return { type, pairs: distinct(shuffle(words)).slice(0, 5) };
-    return { type, s: pool[pi++ % pool.length], pool: sents };
+    const s = type === 'listen' ? pool[pi++ % pool.length] : tpool[ti++ % tpool.length];
+    return { type, s, pool: [...sents, ...longs] };
   });
   runSession(exs, () => { if (id !== 'mix') S.done[id] = (S.done[id] || 0) + 1; });
 }
@@ -225,7 +242,7 @@ function tiles(answer, extras, ctx, speak) {
   const line = h('div', { class: 'line' }), bank = h('div', { class: 'bank' });
   const chosen = [];
   const sync = () => {
-    line.replaceChildren(...chosen.map((b) => h('button', {
+    fill(line, ...chosen.map((b) => h('button', {
       class: 'tile' + (b.classList.contains('hinted') ? ' hinted' : ''),
       onclick: () => { chosen.splice(chosen.indexOf(b), 1); b.classList.remove('used', 'hinted'); sync(); },
     }, b.textContent)));
@@ -251,9 +268,17 @@ function tiles(answer, extras, ctx, speak) {
   };
 }
 
+// For English -> Spanish exercises: the new words in the answer, tap a chip to see the Spanish.
+function newWords(es) {
+  const t = Check.toks(es);
+  const found = EXTRA.filter((e) => t.some((_, i) => e.t.every((x, k) => t[i + k] === x)));
+  if (!found.length) return null;
+  return h('div', { class: 'newwords' }, h('small', {}, '✨ New words — tap to see the Spanish:'),
+    found.map((e) => h('button', { class: 'nw', onclick: (ev) => { ev.currentTarget.textContent = `${e.en} = ${e.es}`; say(e.es); } }, e.en)));
+}
 const pair = (s) => [h('b', {}, s.es), h('small', { style: 'display:block' }, s.en)];
 function diffView(r, input) {
-  const mark = (s, bad, cls) => Check.words(s).map((w, i) => h('span', { class: bad.includes(i) ? cls : '' }, w));
+  const mark = (s, bad, cls) => Check.words(s).map((w, i) => [i ? ' ' : null, h('span', { class: bad.includes(i) ? cls : '' }, w)]);
   return h('div', { class: 'diff' },
     h('div', {}, h('small', {}, 'You wrote: '), input.trim() ? mark(input, r.wrongIn, 'x') : h('i', {}, '(nothing)')),
     h('div', {}, h('small', {}, 'Correct: '), mark(r.best, r.missing, 'miss')));
@@ -276,10 +301,17 @@ function liveView(answers) {
     update(text) {
       const ws = text.split(/\s+/), ended = /\s$/.test(text);
       const done = (ended ? ws : ws.slice(0, -1)).filter((w) => Check.norm(w));
-      el.replaceChildren(...done.map((w) => {
-        const st = Check.status(w, answers, KNOWN);
-        return h('span', { class: 'lw ' + (st === 'ok' ? 'ok' : st === 'wrong' ? 'bad' : 'typo') }, w, st.typo ? h('small', {}, ' → ' + st.typo + '?') : null);
-      }), !ended && ws.at(-1) ? h('span', { class: 'lw' }, ws.at(-1)) : null);
+      // judge words where they stand (not just "is it somewhere in the answer"), so a right word
+      // in the wrong place — like a second "para" where "por" belongs — isn't shown as green
+      const r = done.length ? Check.check(done.join(' '), answers, KNOWN) : null;
+      const fix = new Map((r?.typos || []).map((t) => [t.typed, t.correct]));
+      const chips = done.map((w, i) => {
+        const typo = fix.get(w), bad = r && !r.ok && r.wrongIn.includes(i);
+        const cls = typo ? 'typo' : bad ? 'bad' : 'ok';
+        return h('span', { class: 'lw ' + cls }, w, typo ? h('small', {}, ' → ' + typo + '?') : null);
+      });
+      if (!ended && ws.at(-1)) chips.push(h('span', { class: 'lw' }, ws.at(-1)));
+      fill(el, ...chips);
     },
   };
 }
@@ -307,7 +339,7 @@ function typeBox(target, answers, onReady, placeholder = 'Type it in Spanish…'
     value: () => ta.value,
     hint() {
       if (++level === 1) {
-        bank.replaceChildren(h('small', { style: 'width:100%' }, 'Words you need (tap to add):'),
+        fill(bank, h('small', { style: 'width:100%' }, 'Words you need (tap to add):'),
           ...shuffle(tileWords(target)).map((w) => key(w, () => insert((ta.value && !/\s$/.test(ta.value) ? ' ' : '') + w + ' '), 'tile')));
         return;
       } // keep her correct start, reveal the next word
@@ -348,7 +380,7 @@ const R = {
     const t = tiles(ex.s.es, distractors(ex.s.es, ex.pool.filter((o) => o !== ex.s).map((o) => o.es), 3), ctx, true);
     return {
       title: 'Put the Spanish in order', hint: t.hint, lock: t.lock,
-      el: h('div', {}, h('div', { class: 'prompt' }, h('div', { class: 'bubble' }, ex.s.en)), t.el),
+      el: h('div', {}, h('div', { class: 'prompt' }, h('div', { class: 'bubble' }, ex.s.en)), newWords(ex.s.es), t.el),
       check: () => result(Check.check(t.value(), [ex.s.es, ...ex.s.alts]), ex.s),
     };
   },
@@ -376,7 +408,7 @@ const R = {
     const box = typeBox(ex.s.es, answers, ctx.ready);
     return {
       title: 'Write this in Spanish', hint: box.hint, lock: box.lock,
-      el: h('div', {}, h('div', { class: 'prompt' }, h('div', { class: 'bubble' }, ex.s.en)), box.el),
+      el: h('div', {}, h('div', { class: 'prompt' }, h('div', { class: 'bubble' }, ex.s.en)), newWords(ex.s.es), box.el),
       check: () => { box.ta.blur(); return result(Check.check(box.value(), answers, KNOWN), ex.s, box.value()); },
     };
   },
@@ -437,7 +469,7 @@ function runSession(queue, onFinish) {
       else { retried.add(ex); queue.push(ex); } // missed ones come back at the end
       bar.style.width = (done / total) * 100 + '%';
       const msg = res.ok ? (res.typo ? 'Correct — just a small typo!' : res.accent ? 'Correct — mind the accents!' : pick(PRAISE)) : 'Not quite';
-      foot.replaceChildren(h('div', { class: 'fb ' + (res.ok ? 'good' : 'bad') },
+      fill(foot, h('div', { class: 'fb ' + (res.ok ? 'good' : 'bad') },
         h('b', {}, (res.ok ? '✅ ' : '❌ ') + msg),
         res.detail ? h('div', { class: 'detail' }, res.detail) : null,
         !res.ok && !again ? h('div', { class: 'detail' }, h('small', {}, 'This one comes back at the end.')) : null,
@@ -552,7 +584,7 @@ function runDialogue(d) {
     if (s.t === 'npc') {
       who = s.who;
       bubble(s.es, s.en, s.who); say(s.es);
-      return act.replaceChildren(h('button', { class: 'btn primary wide', onclick: step }, 'Continue'));
+      return fill(act, h('button', { class: 'btn primary wide', onclick: step }, 'Continue'));
     }
     asked++;
     if (s.t === 'quiz') return choose('❓ ' + s.q, s.options.map((o, k) => ({ label: o, ok: k === s.a })), null);
@@ -574,7 +606,7 @@ function runDialogue(d) {
       };
       grid.append(b);
     }
-    act.replaceChildren(h('div', { class: 'ask' }, ask), grid);
+    fill(act, h('div', { class: 'ask' }, ask), grid);
   }
   function build(s) {
     const checkBtn = h('button', { class: 'btn primary', disabled: true }, 'Check');
@@ -587,7 +619,7 @@ function runDialogue(d) {
       bubble(s.es, null, null); say(s.es);
       feedback(r.ok, r.ok ? null : [h('small', {}, 'Correct: '), h('b', {}, s.es)]);
     };
-    act.replaceChildren(h('div', { class: 'ask' }, '🗣️ ' + s.en), t.el, foot);
+    fill(act, h('div', { class: 'ask' }, '🗣️ ' + s.en), newWords(s.es), t.el, foot);
   }
   // Type mode: she writes the whole reply. Wrong -> the other person says "¿Perdón?" and she tries again.
   function type(s, tries = 0) {
@@ -608,7 +640,7 @@ function runDialogue(d) {
       chat.append(h('div', { class: 'msg me wrongmsg' }, typed)); // her attempt, struck through
       if (tries === 0) {
         bubble('¿Perdón?', 'Sorry?', who);
-        act.replaceChildren(h('div', { class: 'fb bad' }, h('b', {}, '🤔 They didn\'t get that'), h('div', { class: 'detail' }, diffView(r, typed),
+        fill(act, h('div', { class: 'fb bad' }, h('b', {}, '🤔 They didn\'t get that'), h('div', { class: 'detail' }, diffView(r, typed),
           r.typos.length ? typoView(r.typos) : null),
           h('button', { class: 'btn danger', onclick: () => type(s, 1) }, 'Try again')));
         return;
@@ -616,14 +648,14 @@ function runDialogue(d) {
       bubble(s.es, null, null); say(s.es);
       feedback(false, [diffView(r, typed), r.typos.length ? typoView(r.typos) : null]);
     };
-    act.replaceChildren(h('div', { class: 'ask' }, '🗣️ ' + s.en), box.el, foot);
+    fill(act, h('div', { class: 'ask' }, '🗣️ ' + s.en), newWords(s.es), box.el, foot);
     box.ta.focus();
   }
   function end() {
     addXp(xp);
     S.done['d:' + d.id] = 1; save();
     const acc = asked ? Math.round((right / asked) * 100) : 100;
-    act.replaceChildren(h('div', { class: 'done', style: 'flex:none' },
+    fill(act, h('div', { class: 'done', style: 'flex:none' },
       h('h2', {}, `Conversation complete! ${acc === 100 ? '🏆' : '🎉'}`),
       h('div', { class: 'tiles', style: 'margin:4px 0 12px' }, h('div', {}, `⭐ +${xp} XP`), h('div', {}, `🎯 ${acc}%`)),
       h('button', { class: 'btn primary wide', onclick: () => home('talk') }, 'Done'),

@@ -11,9 +11,12 @@ for (const l of DATA.lessons) {
   l.forms.forEach(add);
 }
 DATA.names.forEach(add);
+// Easy new words: allowed only because each one has a translation she can tap.
+for (const e of DATA.extra) { assert(e.length === 2 && e[0] && e[1], 'extra word needs a translation: ' + e); add(e[0]); }
+assert.strictEqual(new Set(DATA.extra.map((e) => e[0])).size, DATA.extra.length, 'duplicate extra word');
 
 const used = [];
-for (const l of DATA.lessons) for (const [es, , ...alts] of l.sentences) used.push([l.id, es], ...alts.map((a) => [l.id, a]));
+for (const l of DATA.lessons) for (const [es, , ...alts] of [...l.sentences, ...(l.long || [])]) used.push([l.id, es], ...alts.map((a) => [l.id, a]));
 for (const d of DATA.dialogues) for (const s of d.steps) {
   if (s.es) used.push([d.id, s.es]);
   for (const x of [...(s.alt || []), ...(s.wrong || [])]) used.push([d.id, x]);
@@ -21,6 +24,13 @@ for (const d of DATA.dialogues) for (const s of d.steps) {
 const unknown = [];
 for (const [where, s] of used) for (const t of toks(s)) if (!/^\d+$/.test(t) && !allowed.has(plain(t))) unknown.push(`${where}: "${t}" in "${s}"`);
 assert.deepStrictEqual(unknown, [], 'Words not in her notes:\n' + unknown.join('\n'));
+
+// A "wrong" option must really be wrong, and every accepted answer must be accepted.
+for (const d of DATA.dialogues) for (const s of d.steps) if (s.t === 'you') {
+  const answers = [s.es, ...(s.alt || [])];
+  for (const w of s.wrong) assert(!check(w, answers, allowed).ok, `${d.id}: "${w}" is marked wrong but the checker accepts it`);
+}
+assert.strictEqual(new Set(DATA.dialogues.map((d) => d.id)).size, DATA.dialogues.length, 'duplicate conversation id');
 
 // Every lesson needs material for a session; quiz answers must point at an option.
 for (const l of DATA.lessons) assert(l.words.length >= 4 && l.sentences.length >= 4, l.id + ' too small');
@@ -53,6 +63,12 @@ assert.strictEqual(status('reserva', ['Tengo una reserva.'], known), 'ok');
 assert.strictEqual(status('resrva', ['Tengo una reserva.'], known).typo, 'reserva');
 assert.strictEqual(status('coche', ['Tengo una reserva.'], known), 'wrong');
 
+assert(check('un cafe con lehce', ['Un café con leche.'], known).typo, 'swapped letters count as one typo');
+
+// por / para + length of time
+assert(check('quiero una habitación para dos personas para dos noches', ['Quiero una habitación para dos personas por dos noches.'], known).ok, 'para dos noches accepted');
+assert(!check('Es por dos personas', ['Es para dos personas.'], known).ok, 'por personas still wrong');
+
 const nWords = DATA.lessons.reduce((n, l) => n + l.words.length, 0);
-const nSent = DATA.lessons.reduce((n, l) => n + l.sentences.length, 0);
-console.log(`OK — ${DATA.lessons.length} lessons, ${nWords} words, ${nSent} sentences, ${DATA.dialogues.length} conversations, ${allowed.size} allowed word forms`);
+const nSent = DATA.lessons.reduce((n, l) => n + l.sentences.length + (l.long || []).length, 0);
+console.log(`OK — ${DATA.lessons.length} lessons, ${nWords} words, ${nSent} sentences, ${DATA.dialogues.length} conversations, ${DATA.extra.length} new words, ${allowed.size} allowed word forms`);

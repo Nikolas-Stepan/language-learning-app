@@ -10,7 +10,7 @@
 //   long:      longer sentences for translation / word order, learned words only
 //   forms:     other spellings of her words that appear in her example sentences
 const DATA = {
-  names: ['Pedro', 'María', 'Pablo', 'Madrid', 'Barcelona', 'Andalucía', 'Ana', 'López'],
+  names: ['Pedro', 'María', 'Pablo', 'Nikolas', 'Madrid', 'Barcelona', 'Andalucía', 'Ana', 'López'],
 
   // Easy words that are NOT in her notes: [spanish, english]. Marked as new in the app.
   extra: [
@@ -906,7 +906,7 @@ const DATA = {
     {
       id: 'plans', title: 'Making plans with María', icon: '🏖️', blurb: 'Beach, lunch, tonight',
       steps: [
-        { t: 'npc', who: 'María', es: 'Quiero ir a la playa mañana con Pablo.', en: 'I want to go to the beach tomorrow with Pablo.' },
+        { t: 'npc', who: 'María', es: 'Quiero ir a la playa mañana con Nikolas.', en: 'I want to go to the beach tomorrow with Nikolas.' },
         { t: 'you', en: 'Ask at what time.', es: '¿A qué hora?', wrong: ['¿Qué hora es?', '¿Dónde?'] },
         { t: 'npc', who: 'María', es: 'Después del almuerzo, a las dos y media.', en: 'After lunch, at half past two.' },
         { t: 'quiz', q: 'When are they going?', options: ['After lunch, at 2:30', 'Before lunch, at 2:15', 'After dinner, at 8:00'], a: 0 },
@@ -1020,19 +1020,19 @@ const DATA = {
       ],
     },
     {
-      id: 'pizza', title: 'Pizza night with Pablo', icon: '🍕', blurb: 'Cheese, wine, his address',
+      id: 'pizza', title: 'Pizza night with mi amor Nikolas', icon: '🍕', blurb: 'Cheese, wine, his address',
       steps: [
-        { t: 'npc', who: 'Pablo', es: 'Esta noche hay pizza en mi casa. ¿Quieres venir?', en: 'Tonight there is pizza at my house. Do you want to come?' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: 'Esta noche hay pizza en mi casa. ¿Quieres venir?', en: 'Tonight there is pizza at my house. Do you want to come?' },
         { t: 'you', en: 'Say yes, of course. At what time?', es: 'Sí, claro. ¿A qué hora?', alt: ['Sí, claro. ¿A qué hora es?'], wrong: ['Sí, claro. ¿Qué hora es?', 'No, gracias. ¿A qué hora?'] },
-        { t: 'npc', who: 'Pablo', es: 'A las ocho y cuarto. ¿Quieres la pizza con queso o sin queso?', en: 'At quarter past eight. Do you want the pizza with cheese or without cheese?' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: 'A las ocho y cuarto. ¿Quieres la pizza con queso o sin queso?', en: 'At quarter past eight. Do you want the pizza with cheese or without cheese?' },
         { t: 'quiz', q: 'When is pizza night?', options: ['8:15', '7:45', '8:30'], a: 0 },
         { t: 'you', en: 'Say: with a lot of cheese, but without chicken.', es: 'Con mucho queso, pero sin pollo.', wrong: ['Con mucho pollo, pero sin queso.', 'Sin queso, pero con mucho pollo.'] },
-        { t: 'npc', who: 'Pablo', es: 'Vale. Pero no tengo vino en casa.', en: 'OK. But I don\'t have wine at home.' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: 'Vale. Pero no tengo vino en casa.', en: 'OK. But I don\'t have wine at home.' },
         { t: 'you', en: 'Say you can go to the supermarket before dinner.', es: 'Puedo ir al supermercado antes de la cena.', alt: ['Antes de la cena puedo ir al supermercado.'], wrong: ['Puedo ir al supermercado después de la cena.', 'Puedo ir a el supermercado antes de la cena.'] },
-        { t: 'npc', who: 'Pablo', es: '¡Gracias! Una botella de vino y una ensalada, por favor.', en: 'Thank you! A bottle of wine and a salad, please.' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: '¡Gracias! Una botella de vino y una ensalada, por favor.', en: 'Thank you! A bottle of wine and a salad, please.' },
         { t: 'quiz', q: 'What do you need to buy?', options: ['Wine and a salad', 'Wine and cheese', 'Water and a salad'], a: 0 },
         { t: 'you', en: 'Say OK, and ask what the address is.', es: 'Vale. ¿Cuál es la dirección?', alt: ['Vale. ¿Cuál es tu dirección?', 'Vale. ¿Cuál es la dirección de la casa?', 'Vale. ¿Cuál es la dirección de tu casa?'], wrong: ['Vale. ¿Dónde es la dirección?', 'Vale. ¿Cuánto es la dirección?'] },
-        { t: 'npc', who: 'Pablo', es: 'Es la calle de Madrid, número cinco.', en: 'It\'s Madrid Street, number five.' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: 'Es la calle de Madrid, número cinco.', en: 'It\'s Madrid Street, number five.' },
         { t: 'quiz', q: 'What number is the house?', options: ['5', '4', '15'], a: 0 },
       ],
     },
@@ -1191,9 +1191,9 @@ const DATA = {
       ],
     },
     {
-      id: 'friends', title: 'Meeting Pablo\'s friends', icon: '👋', blurb: 'Names, where you\'re from',
+      id: 'friends', title: 'Meeting mi amor Nikolas\'s friends', icon: '👋', blurb: 'Names, where you\'re from',
       steps: [
-        { t: 'npc', who: 'Pablo', es: '¡Hola! Ella es María, y él es Pedro.', en: 'Hi! This is María, and this is Pedro.' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: '¡Hola! Ella es María, y él es Pedro.', en: 'Hi! This is María, and this is Pedro.' },
         { t: 'you', en: 'Say hello. My name is… (say: my name is Ana).', es: 'Hola, me llamo Ana.', alt: ['Hola, soy Ana.', '¡Hola! Me llamo Ana.'], wrong: ['Hola, te llamas Ana.', 'Adiós, me llamo Ana.'] },
         { t: 'npc', who: 'María', es: '¡Encantada! ¿De dónde eres?', en: 'Nice to meet you! Where are you from?' },
         { t: 'you', en: 'Say you are from Barcelona.', es: 'Soy de Barcelona.', alt: ['Yo soy de Barcelona.'], wrong: ['Eres de Barcelona.', 'Soy a Barcelona.'] },
@@ -1201,7 +1201,7 @@ const DATA = {
         { t: 'npc', who: 'Pedro', es: '¡Barcelona es preciosa! Yo soy de Madrid.', en: 'Barcelona is beautiful! I\'m from Madrid.' },
         { t: 'you', en: 'Ask Pedro if Madrid is very big.', es: '¿Madrid es muy grande?', alt: ['¿Es Madrid muy grande?', '¿Es muy grande Madrid?'], wrong: ['¿Madrid es muy pequeño?', '¿Madrid está muy grande?'] },
         { t: 'npc', who: 'Pedro', es: 'Sí, muy grande. Pero la comida es deliciosa.', en: 'Yes, very big. But the food is delicious.' },
-        { t: 'npc', who: 'Pablo', es: '¿Quieres tomar un café con nosotros?', en: 'Do you want to have a coffee with us?' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: '¿Quieres tomar un café con nosotros?', en: 'Do you want to have a coffee with us?' },
         { t: 'you', en: 'Say yes, of course! With a bit of milk, please.', es: '¡Sí, claro! Con un poco de leche, por favor.', alt: ['Sí, claro. Con un poco de leche, por favor.'], wrong: ['¡No, gracias! Con un poco de leche, por favor.', '¡Sí, claro! Sin leche, por favor.'] },
         { t: 'quiz', q: 'Where is Pedro from?', options: ['Madrid', 'Barcelona', 'Andalusia'], a: 0 },
       ],
@@ -1552,17 +1552,17 @@ const DATA = {
     {
       id: 'birthday', title: 'María\'s birthday dinner', icon: '🎂', blurb: 'Surprise, cake, a toast',
       steps: [
-        { t: 'npc', who: 'Pablo', es: 'Mañana es el cumpleaños de María. ¿Hacemos una cena?', en: 'Tomorrow is María\'s birthday. Shall we have a dinner?' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: 'Mañana es el cumpleaños de María. ¿Hacemos una cena?', en: 'Tomorrow is María\'s birthday. Shall we have a dinner?' },
         { t: 'you', en: 'Say yes! At the restaurant or at home?', es: '¡Sí! ¿En el restaurante o en casa?', alt: ['¡Sí! ¿En un restaurante o en casa?'], wrong: ['¡No! ¿En el restaurante o en casa?', '¡Sí! ¿Al restaurante o en casa?'] },
-        { t: 'npc', who: 'Pablo', es: 'En el restaurante del hotel. La comida es muy buena.', en: 'At the hotel restaurant. The food is very good.' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: 'En el restaurante del hotel. La comida es muy buena.', en: 'At the hotel restaurant. The food is very good.' },
         { t: 'you', en: 'Say you can make the reservation for eight o\'clock.', es: 'Puedo hacer la reserva para las ocho.', alt: ['Puedo hacer la reserva a las ocho.'], wrong: ['Puedo pagar la reserva para las ocho.', 'Puedo hacer la reserva para la ocho.'] },
-        { t: 'npc', who: 'Pablo', es: '¡Perfecto! Y yo compro un regalo y una tarta.', en: 'Perfect! And I\'ll buy a present and a cake.' },
-        { t: 'quiz', q: 'What will Pablo buy?', options: ['A present and a cake', 'Wine and a cake', 'Flowers and a present'], a: 0 },
+        { t: 'npc', who: 'Mi amor Nikolas', es: '¡Perfecto! Y yo compro un regalo y una tarta.', en: 'Perfect! And I\'ll buy a present and a cake.' },
+        { t: 'quiz', q: 'What will mi amor Nikolas buy?', options: ['A present and a cake', 'Wine and a cake', 'Flowers and a present'], a: 0 },
         { t: 'npc', who: 'Waiter (next evening)', es: 'Buenas noches. ¿Tienen reserva?', en: 'Good evening. Do you have a reservation?' },
         { t: 'you', en: 'Say yes, a table for four at eight o\'clock.', es: 'Sí, una mesa para cuatro a las ocho.', alt: ['Sí, una mesa para cuatro personas a las ocho.', 'Sí, una reserva para cuatro a las ocho.'], wrong: ['Sí, una mesa para cuatro a las siete.', 'Sí, una mesa para cinco a las ocho.'] },
         { t: 'npc', who: 'María', es: '¡Qué bonito! ¡Gracias!', en: 'Oh, how lovely! Thank you!' },
         { t: 'you', en: 'Say happy birthday, María!', es: '¡Feliz cumpleaños, María!', wrong: ['¡Feliz cumpleaños, Pedro!', '¡Buenas noches, María!'] },
-        { t: 'npc', who: 'Pablo', es: '¡Una botella de vino para la mesa, por favor!', en: 'A bottle of wine for the table, please!' },
+        { t: 'npc', who: 'Mi amor Nikolas', es: '¡Una botella de vino para la mesa, por favor!', en: 'A bottle of wine for the table, please!' },
       ],
     },
   ],

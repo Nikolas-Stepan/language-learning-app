@@ -37,6 +37,11 @@ assert.deepStrictEqual(notLearned, [], 'Long sentences with words not learned ye
 const notHers = DATA.lessons.flatMap((l) => l.sentences.flatMap(([es, , ...alts]) => [es, ...alts]))
   .flatMap((x) => toks(x).filter((t) => !/^\d+$/.test(t) && !learned.has(plain(t))).map((t) => `"${t}" in "${x}"`));
 assert.deepStrictEqual(notHers, [], 'Lesson sentences may only use her own words:\n' + notHers.join('\n'));
+// Easy conversations: only her own words too (every line, answer, alternative and wrong option).
+const easyNew = DATA.dialogues.filter((d) => d.easy).flatMap((d) => d.steps.flatMap((s) => [s.es, ...(s.alt || []), ...(s.wrong || [])].filter(Boolean)
+  .flatMap((x) => toks(x).filter((t) => !/^\d+$/.test(t) && !learned.has(plain(t))).map((t) => `${d.id}: "${t}" in "${x}"`))));
+assert.deepStrictEqual(easyNew, [], 'Easy conversations may only use her own words:\n' + easyNew.join('\n'));
+assert(DATA.dialogues.filter((d) => d.easy).length >= 10, 'expected the easy conversations');
 
 // A "wrong" option must really be wrong, and every accepted answer must be accepted.
 for (const d of DATA.dialogues) for (const s of d.steps) if (s.t === 'you') {

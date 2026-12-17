@@ -15,6 +15,9 @@ translation exercises with hints and correction.
   A `long` sentence only uses words from its own lesson and earlier ones (user decision 2026-12-17).
 - Since 2026-12-14 the user allows EASY new words in conversations. Every such word must be in `DATA.extra` with a translation (tappable, marked as new
   in the app). `node test.cjs` fails on any Spanish word that is in neither her notes nor `extra`.
+- Conversations marked `easy: true` (shown first, "⭐ Easy") use ONLY words from her notes, like lessons (user decision 2026-12-17).
+  `node test.cjs` enforces this. Note: sí, hola, gracias are NOT in her notes.
+- Her name is Karolina; the boyfriend character is "Mi amor Nikolas" (plain "Nikolas" in lessons, since "amor" isn't in her notes).
 - Conversations must make sense: each reply has to answer the line before it. Give typed replies
   every normal alternative (`alt`), and never use valid Spanish as a `wrong` option.
 - When the user gives a new notes photo: read it, add a new lesson at the end of `DATA.lessons`

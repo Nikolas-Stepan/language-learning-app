@@ -4,7 +4,7 @@ A Spanish practice app for iPhone built on **the words from her own lesson notes
 (longer sentences only use words from that lesson and the ones before). Conversations also use easy new words,
 marked ✨ and tappable for the meaning.
 
-Status: live: 14 lessons, 144 words, 281 sentences (102 long ones), 47 conversations, 214 easy new words.
+Status: live: 14 lessons, 144 words, 281 sentences (102 long ones), 58 conversations (13 easy ones use only her words), 214 easy new words.
 
 ## Features
 - **Learn**: pick an exercise type (or a mix of everything), then a lesson or Mixed practice. Duolingo-style lessons: multiple choice, match the pairs, put the words in order
@@ -14,7 +14,7 @@ Status: live: 14 lessons, 144 words, 281 sentences (102 long ones), 47 conversat
   feedback on each typed word, and missed questions come back at the end. XP, daily goal and streak.
 - **Cards**: flashcards (Spanish ↔ English) with her own notes on the back. Spaced repetition:
   cards you know come back less often.
-- **Talk**: 47 situations (restaurant, hotel, taxi, café, train station, market, airport, bakery, museum, a birthday dinner...).
+- **Talk**: 58 situations (restaurant, hotel, taxi, café, train station, market, airport, bakery, museum, a birthday dinner...). The 13 "⭐ Easy" ones at the top use only words from her notes.
   Finished conversations move into a ✅ Completed folder at the top of the page, where they can be replayed.
   Three ways to reply: **Pick** the right one, **Build** it from word tiles, or **Type** it
   yourself, chat-style. In Type mode a wrong reply gets "¿Perdón?" and one more try.

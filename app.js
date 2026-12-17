@@ -547,6 +547,7 @@ function runCards(deck) {
 // ---------- Talk tab ----------
 function talkView() {
   const done = DIALOGUES.filter((d) => S.done['d:' + d.id]), fresh = DIALOGUES.filter((d) => !S.done['d:' + d.id]);
+  const easy = fresh.filter((d) => d.easy), more = fresh.filter((d) => !d.easy);
   return [
     h('h1', {}, 'Conversations'),
     h('p', { class: 'muted' }, 'Real situations with your words. Tap any Spanish word to see what it means. ✨ marks a new word.'),
@@ -558,9 +559,11 @@ function talkView() {
     done.length > 0 && h('details', { class: 'card folder', open: S.doneOpen, ontoggle: (e) => { S.doneOpen = e.target.open; save(); } },
       h('summary', {}, h('b', { class: 'grow' }, `✅ Completed (${done.length})`), h('small', {}, 'tap to open')),
       done.map((d) => dlgRow(d, 'Replay', ''))),
-    h('h2', {}, fresh.length ? `New conversations (${fresh.length})` : 'All done! 🎉'),
-    fresh.length ? fresh.map((d) => dlgRow(d, 'Start', 'primary'))
-      : h('p', { class: 'muted' }, 'You have finished every conversation. Open Completed to play them again.'),
+    // easy ones use only words from her notes, so they come first
+    easy.length > 0 && [h('h2', {}, `⭐ Easy: only your words (${easy.length})`), easy.map((d) => dlgRow(d, 'Start', 'primary'))],
+    more.length > 0 && [h('h2', {}, `More conversations (${more.length})`),
+      h('p', { class: 'muted' }, 'These use some new words ✨. Tap a word to see what it means.'), more.map((d) => dlgRow(d, 'Start', 'primary'))],
+    !fresh.length && [h('h2', {}, 'All done! 🎉'), h('p', { class: 'muted' }, 'You have finished every conversation. Open Completed to play them again.')],
   ];
 }
 const dlgRow = (d, label, cls) => h('div', { class: 'card lesson' }, h('div', { class: 'ico' }, d.icon),

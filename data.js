@@ -10,7 +10,7 @@
 //   long:      longer sentences for translation / word order, learned words only
 //   forms:     other spellings of her words that appear in her example sentences
 const DATA = {
-  names: ['Pedro', 'María', 'Pablo', 'Nikolas', 'Madrid', 'Barcelona', 'Andalucía', 'Ana', 'López'],
+  names: ['Pedro', 'María', 'Nikolas', 'Karolina', 'Madrid', 'Barcelona', 'Andalucía'],
 
   // Easy words that are NOT in her notes: [spanish, english]. Marked as new in the app.
   extra: [
@@ -523,7 +523,7 @@ const DATA = {
       ],
       sentences: [
         ['¿Cuánto es una habitación por una noche?', 'How much is a room for one night?'],
-        ['Quiero ir a la playa con Pablo.', 'I want to go to the beach with Pablo.'],
+        ['Quiero ir a la playa con Nikolas.', 'I want to go to the beach with Nikolas.'],
         ['Quiero una habitación con un balcón.', 'I want a room with a balcony.'],
         ['El televisor no funciona.', 'The television doesn\'t work.'],
         ['¿Puedo pagar la habitación con una tarjeta?', 'Can I pay for the room with a card?', '¿Puedo pagar la habitación con tarjeta?'],
@@ -580,7 +580,7 @@ const DATA = {
         ['Quiero una habitación para dos personas por tres noches con desayuno.', 'I want a room for two people for three nights with breakfast.', 'Quiero una habitación con desayuno para dos personas por tres noches.'],
         ['¿Puedo tomar un té sin azúcar y dos cafés, por favor?', 'Can I have a tea without sugar and two coffees, please?'],
         ['¿Tiene un mapa de la ciudad? Quiero ir a la playa y al supermercado.', 'Do you have a map of the city? I want to go to the beach and to the supermarket.', '¿Tienes un mapa de la ciudad? Quiero ir a la playa y al supermercado.'],
-        ['Para mí el pollo sin queso, pero para Pablo el pollo con queso, por favor.', 'For me the chicken without cheese, but for Pablo the chicken with cheese, please.'],
+        ['Para mí el pollo sin queso, pero para Nikolas el pollo con queso, por favor.', 'For me the chicken without cheese, but for Nikolas the chicken with cheese, please.'],
         ['¿Tienes la dirección del hotel? Quiero tomar un taxi a las ocho de la tarde.', 'Do you have the address of the hotel? I want to take a taxi at eight in the evening.', '¿Tiene la dirección del hotel? Quiero tomar un taxi a las ocho de la tarde.'],
         ['La habitación es preciosa, pero el televisor no funciona y no tiene balcón.', 'The room is beautiful, but the television doesn\'t work and it doesn\'t have a balcony.'],
         ['¿Puedo tomar el desayuno a las siete y media? Mañana quiero ir a Madrid.', 'Can I have breakfast at half past seven? Tomorrow I want to go to Madrid.'],
@@ -625,7 +625,7 @@ const DATA = {
       long: [
         ['La comida de la región de Andalucía es deliciosa.', 'The food from the region of Andalusia is delicious.', 'La comida de la región de Andalucía está deliciosa.'],
         ['Perdón, ¿por dónde se va a la playa? ¿Está allí?', 'Excuse me, how do I get to the beach? Is it there?'],
-        ['¿Dónde están Pedro y María? Están allí, con Pablo.', 'Where are Pedro and María? They\'re there, with Pablo.'],
+        ['¿Dónde están Pedro y María? Están allí, con Nikolas.', 'Where are Pedro and María? They\'re there, with Nikolas.'],
         ['¿Por dónde se va al restaurante? La reserva es a las ocho y media.', 'How do I get to the restaurant? The reservation is at half past eight.'],
         ['La pizza del restaurante es deliciosa, pero el pollo no es muy bueno.', 'The pizza at the restaurant is delicious, but the chicken is not very good.', 'La pizza del restaurante está deliciosa, pero el pollo no es muy bueno.', 'La pizza del restaurante está deliciosa, pero el pollo no está muy bueno.'],
         ['¿Dónde está el mapa de la ciudad? Quiero ir a Barcelona mañana por la mañana.', 'Where is the map of the city? I want to go to Barcelona tomorrow morning.', '¿Dónde está el mapa de la ciudad? Mañana por la mañana quiero ir a Barcelona.'],
@@ -782,7 +782,7 @@ const DATA = {
         ['El coche es demasiado pequeño para seis personas. ¿Tiene un coche más grande?', 'The car is too small for six people. Do you have a bigger car?', 'El coche es demasiado pequeño para seis personas. ¿Tienes un coche más grande?'],
         ['Las zanahorias y los mangos del supermercado son deliciosos.', 'The carrots and the mangos from the supermarket are delicious.', 'Las zanahorias y los mangos del supermercado están deliciosos.'],
         ['Quiero un café con un poco de azúcar y un té sin azúcar, por favor.', 'I\'d like a coffee with a bit of sugar and a tea without sugar, please.'],
-        ['Mañana quiero alquilar un coche grande por una semana para ir a la playa con María, Pedro y Pablo.', 'Tomorrow I want to rent a big car for a week to go to the beach with María, Pedro and Pablo.', 'Quiero alquilar un coche grande mañana por una semana para ir a la playa con María, Pedro y Pablo.'],
+        ['Mañana quiero alquilar un coche grande por una semana para ir a la playa con María, Pedro y Nikolas.', 'Tomorrow I want to rent a big car for a week to go to the beach with María, Pedro and Nikolas.', 'Quiero alquilar un coche grande mañana por una semana para ir a la playa con María, Pedro y Nikolas.'],
         ['Perdón, ¿por dónde se va al supermercado? Siga todo recto, gire a la derecha después de los semáforos y tome la primera calle a la izquierda.', 'Excuse me, how do I get to the supermarket? Keep going straight, turn right after the traffic lights and take the first street on the left.', 'Perdón, ¿por dónde se va al supermercado? Siga todo recto, después de los semáforos gire a la derecha y tome la primera calle a la izquierda.'],
         ['Quiero una habitación grande con un balcón para dos personas por tres noches, con desayuno y cena.', 'I want a big room with a balcony for two people for three nights, with breakfast and dinner.', 'Quiero una habitación grande con balcón para dos personas por tres noches, con desayuno y cena.'],
         ['El hotel es muy grande y la playa está allí, pero la habitación es demasiado pequeña para tres personas.', 'The hotel is very big and the beach is there, but the room is too small for three people.'],
@@ -1194,7 +1194,7 @@ const DATA = {
       id: 'friends', title: 'Meeting mi amor Nikolas\'s friends', icon: '👋', blurb: 'Names, where you\'re from',
       steps: [
         { t: 'npc', who: 'Mi amor Nikolas', es: '¡Hola! Ella es María, y él es Pedro.', en: 'Hi! This is María, and this is Pedro.' },
-        { t: 'you', en: 'Say hello. My name is… (say: my name is Ana).', es: 'Hola, me llamo Ana.', alt: ['Hola, soy Ana.', '¡Hola! Me llamo Ana.'], wrong: ['Hola, te llamas Ana.', 'Adiós, me llamo Ana.'] },
+        { t: 'you', en: 'Say hello and that your name is Karolina.', es: 'Hola, me llamo Karolina.', alt: ['Hola, soy Karolina.', '¡Hola! Me llamo Karolina.'], wrong: ['Hola, te llamas Karolina.', 'Adiós, me llamo Karolina.'] },
         { t: 'npc', who: 'María', es: '¡Encantada! ¿De dónde eres?', en: 'Nice to meet you! Where are you from?' },
         { t: 'you', en: 'Say you are from Barcelona.', es: 'Soy de Barcelona.', alt: ['Yo soy de Barcelona.'], wrong: ['Eres de Barcelona.', 'Soy a Barcelona.'] },
         { t: 'quiz', q: 'What did María ask?', options: ['Where you are from', 'What your name is', 'Where you live'], a: 0 },
@@ -1292,7 +1292,7 @@ const DATA = {
         { t: 'npc', who: 'Receptionist', es: 'No hay problema. ¿Cuál es el número de la habitación?', en: 'No problem. What is the room number?' },
         { t: 'you', en: 'Say: it\'s number eight.', es: 'Es el número ocho.', alt: ['El número ocho.', 'Es la habitación número ocho.', 'Es la ocho.', 'La ocho.', 'Es la habitación ocho.'], wrong: ['Es el número seis.', 'Son el número ocho.'] },
         { t: 'npc', who: 'Receptionist', es: '¿Y cuál es su nombre?', en: 'And what is your name?' },
-        { t: 'you', en: 'Say your name is Ana López.', es: 'Me llamo Ana López.', alt: ['Ana López.', 'Soy Ana López.', 'Mi nombre es Ana López.'], wrong: ['Te llamas Ana López.', 'Se llama Ana López.'] },
+        { t: 'you', en: 'Say your name is Karolina.', es: 'Me llamo Karolina.', alt: ['Karolina.', 'Soy Karolina.', 'Mi nombre es Karolina.'], wrong: ['Te llamas Karolina.', 'Se llama Karolina.'] },
         { t: 'npc', who: 'Receptionist', es: 'Gracias. Aquí tiene una llave nueva.', en: 'Thank you. Here is a new key.' },
         { t: 'quiz', q: 'What does the receptionist give you?', options: ['A new key', 'A new room', 'A map'], a: 0 },
         { t: 'you', en: 'Ask if the pool is open now.', es: '¿La piscina está abierta ahora?', alt: ['¿Está abierta la piscina ahora?', '¿Está la piscina abierta ahora?', '¿La piscina está abierta?'], wrong: ['¿La piscina es abierta ahora?', '¿La piscina está cerrada ahora?'] },
@@ -1404,8 +1404,8 @@ const DATA = {
         { t: 'npc', who: 'Hotel', es: 'Sí, el desayuno está incluido. Es de siete a diez.', en: 'Yes, breakfast is included. It\'s from seven to ten.' },
         { t: 'you', en: 'Say perfect, you want the room.', es: 'Perfecto, quiero la habitación.', alt: ['Perfecto. Quiero la habitación, por favor.'], wrong: ['Perfecto, no quiero la habitación.', 'Perfecto, quiero el habitación.'] },
         { t: 'npc', who: 'Hotel', es: 'Muy bien. ¿Su nombre, por favor?', en: 'Very good. Your name, please?' },
-        { t: 'you', en: 'Say your name is Ana López.', es: 'Me llamo Ana López.', alt: ['Ana López.', 'Soy Ana López.', 'Mi nombre es Ana López.'], wrong: ['Te llamas Ana López.', 'Se llama Ana López.'] },
-        { t: 'npc', who: 'Hotel', es: 'Gracias, Ana. ¡Hasta el viernes!', en: 'Thank you, Ana. See you on Friday!' },
+        { t: 'you', en: 'Say your name is Karolina.', es: 'Me llamo Karolina.', alt: ['Karolina.', 'Soy Karolina.', 'Mi nombre es Karolina.'], wrong: ['Te llamas Karolina.', 'Se llama Karolina.'] },
+        { t: 'npc', who: 'Hotel', es: 'Gracias, Karolina. ¡Hasta el viernes!', en: 'Thank you, Karolina. See you on Friday!' },
       ],
     },
     {

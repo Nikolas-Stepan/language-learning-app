@@ -192,3 +192,10 @@ textarea.answer:focus { border-color: var(--sky); }
 .nw { border: 2px dashed #e0a400; background: #fff7e0; color: var(--ink); border-radius: 99px; padding: 4px 10px; font-size: 14px; font-weight: 700; }
 .fb { min-width: 0; }
 .diff { overflow-wrap: anywhere; }
+.folder { padding: 0; }
+.folder summary { display: flex; align-items: center; gap: 8px; padding: 14px; cursor: pointer; list-style: none; }
+.folder summary::-webkit-details-marker { display: none; }
+.folder summary::after { content: '›'; font-size: 22px; color: var(--soft); transition: transform .2s; }
+.folder[open] summary::after { transform: rotate(90deg); }
+.folder .lesson { margin: 0 10px 10px; }
+.folder[open] summary small { visibility: hidden; }

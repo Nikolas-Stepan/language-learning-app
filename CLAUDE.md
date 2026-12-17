@@ -11,9 +11,9 @@ translation exercises with hints and correction.
 - Update the Obsidian vault project note (projects/iphone-spanish-app/_project.md) when state changes.
 
 ## Content rule (most important)
-- Flashcards, word lists and the short `sentences` use ONLY words from her notes.
-- Since 2026-12-14 the user allows EASY new words in the longer sentences (`long`) and in
-  conversations. Every such word must be in `DATA.extra` with a translation (tappable, marked as new
+- Lessons (flashcards, `sentences` and the longer `long` sentences) use ONLY words from her notes.
+  A `long` sentence only uses words from its own lesson and earlier ones (user decision 2026-12-17).
+- Since 2026-12-14 the user allows EASY new words in conversations. Every such word must be in `DATA.extra` with a translation (tappable, marked as new
   in the app). `node test.cjs` fails on any Spanish word that is in neither her notes nor `extra`.
 - Conversations must make sense: each reply has to answer the line before it. Give typed replies
   every normal alternative (`alt`), and never use valid Spanish as a `wrong` option.

@@ -25,6 +25,19 @@ const unknown = [];
 for (const [where, s] of used) for (const t of toks(s)) if (!/^\d+$/.test(t) && !allowed.has(plain(t))) unknown.push(`${where}: "${t}" in "${s}"`);
 assert.deepStrictEqual(unknown, [], 'Words not in her notes:\n' + unknown.join('\n'));
 
+// Lesson sentences use only her own words (no `extra`); long ones only words learned up to their lesson.
+const learned = new Set(DATA.names.flatMap(toks).map(plain)), notLearned = [];
+for (const l of DATA.lessons) {
+  l.words.forEach(([es]) => es.split(' / ').flatMap(toks).forEach((t) => learned.add(plain(t))));
+  l.forms.flatMap(toks).forEach((t) => learned.add(plain(t)));
+  for (const [es, , ...alts] of l.long || []) for (const x of [es, ...alts])
+    for (const t of toks(x)) if (!/^\d+$/.test(t) && !learned.has(plain(t))) notLearned.push(`${l.id}: "${t}" in "${x}"`);
+}
+assert.deepStrictEqual(notLearned, [], 'Long sentences with words not learned yet:\n' + notLearned.join('\n'));
+const notHers = DATA.lessons.flatMap((l) => l.sentences.flatMap(([es, , ...alts]) => [es, ...alts]))
+  .flatMap((x) => toks(x).filter((t) => !/^\d+$/.test(t) && !learned.has(plain(t))).map((t) => `"${t}" in "${x}"`));
+assert.deepStrictEqual(notHers, [], 'Lesson sentences may only use her own words:\n' + notHers.join('\n'));
+
 // A "wrong" option must really be wrong, and every accepted answer must be accepted.
 for (const d of DATA.dialogues) for (const s of d.steps) if (s.t === 'you') {
   const answers = [s.es, ...(s.alt || [])];

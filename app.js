@@ -546,18 +546,26 @@ function runCards(deck) {
 
 // ---------- Talk tab ----------
 function talkView() {
+  const done = DIALOGUES.filter((d) => S.done['d:' + d.id]), fresh = DIALOGUES.filter((d) => !S.done['d:' + d.id]);
   return [
     h('h1', {}, 'Conversations'),
-    h('p', { class: 'muted' }, 'Real situations using only your words. Tap any Spanish word to see what it means.'),
+    h('p', { class: 'muted' }, 'Real situations with your words. Tap any Spanish word to see what it means. ✨ marks a new word.'),
     h('div', { class: 'card' }, h('b', {}, 'How do you reply?'),
       h('div', { class: 'seg' }, [['choose', '👆 Pick'], ['build', '🧩 Build'], ['type', '⌨️ Type']].map(([m, label]) =>
         h('button', { class: 'chip' + (S.mode === m ? ' on' : ''), onclick: () => { S.mode = m; save(); home('talk'); } }, label))),
       h('small', {}, { choose: 'Pick the right reply.', build: 'Build your replies word by word.', type: 'Chat for real: type every reply yourself.' }[S.mode])),
-    DIALOGUES.map((d) => h('div', { class: 'card lesson' }, h('div', { class: 'ico' }, d.icon),
-      h('div', { class: 'grow' }, h('b', {}, d.title), h('small', {}, d.blurb, ' ', h('span', { class: 'stars' }, S.done['d:' + d.id] ? '✓ done' : ''))),
-      h('button', { class: 'btn small primary', onclick: () => runDialogue(d) }, 'Start'))),
+    // finished conversations move into the Completed folder; the main list keeps only new ones
+    done.length > 0 && h('details', { class: 'card folder', open: S.doneOpen, ontoggle: (e) => { S.doneOpen = e.target.open; save(); } },
+      h('summary', {}, h('b', { class: 'grow' }, `✅ Completed (${done.length})`), h('small', {}, 'tap to open')),
+      done.map((d) => dlgRow(d, 'Replay', ''))),
+    h('h2', {}, fresh.length ? `New conversations (${fresh.length})` : 'All done! 🎉'),
+    fresh.length ? fresh.map((d) => dlgRow(d, 'Start', 'primary'))
+      : h('p', { class: 'muted' }, 'You have finished every conversation. Open Completed to play them again.'),
   ];
 }
+const dlgRow = (d, label, cls) => h('div', { class: 'card lesson' }, h('div', { class: 'ico' }, d.icon),
+  h('div', { class: 'grow' }, h('b', {}, d.title), h('small', {}, d.blurb)),
+  h('button', { class: 'btn small ' + cls, onclick: () => runDialogue(d) }, label));
 function runDialogue(d) {
   let i = 0, xp = 0, right = 0, asked = 0, who = 'Them';
   const chat = h('div', { class: 'chat' }), act = h('div', { class: 'act' }), bar = h('i', { style: 'width:0' });
@@ -658,6 +666,7 @@ function runDialogue(d) {
     fill(act, h('div', { class: 'done', style: 'flex:none' },
       h('h2', {}, `Conversation complete! ${acc === 100 ? '🏆' : '🎉'}`),
       h('div', { class: 'tiles', style: 'margin:4px 0 12px' }, h('div', {}, `⭐ +${xp} XP`), h('div', {}, `🎯 ${acc}%`)),
+      h('p', { class: 'muted', style: 'margin:0 0 12px' }, 'Saved in ✅ Completed on the Talk page, so you can play it again any time.'),
       h('button', { class: 'btn primary wide', onclick: () => home('talk') }, 'Done'),
       h('button', { class: 'btn wide', style: 'margin-top:10px', onclick: () => runDialogue(d) }, 'Play again')));
   }

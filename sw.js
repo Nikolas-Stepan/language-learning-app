@@ -1,5 +1,5 @@
 // Network-first: always fresh when online (new words show up right after a push), cached for offline.
-const CACHE = 'espanol-v5';
+const CACHE = 'espanol-v6';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'check.js', 'data.js', 'manifest.webmanifest', 'icon.png'];
 
 self.addEventListener('install', (e) => {
